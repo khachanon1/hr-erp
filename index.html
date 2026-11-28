@@ -3,87 +3,612 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เข้าสู่ระบบ | HR-ERP</title>
+    <title>Nexus HR-ERP | ระบบบริหารทรัพยากรบุคคลและเงินเดือน</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --primary-light: #eff6ff; }
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-light: #eff6ff;
+        }
         body { font-family: 'Prompt', sans-serif; }
         .bg-brand { background-color: var(--primary); }
         .bg-brand:hover { background-color: var(--primary-hover); }
+        .bg-brand-light { background-color: var(--primary-light); }
         .text-brand { color: var(--primary); }
+        .border-brand { border-color: var(--primary); }
     </style>
 </head>
-<body class="bg-slate-900 min-h-screen flex items-center justify-center p-4">
-    <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8">
-        <div class="flex flex-col items-center text-center mb-6">
-            <div class="w-16 h-16 rounded-2xl bg-brand text-white flex items-center justify-center text-2xl font-bold mb-3 overflow-hidden">
-                <span class="brand-logo-text">HR</span>
-                <img class="brand-logo-img hidden w-full h-full object-cover" src="" alt="Logo">
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- Top Navbar + Role Switcher -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center font-bold overflow-hidden">
+                    <span id="brand-logo-text">HR</span>
+                    <img id="brand-logo-img" class="hidden w-full h-full object-cover" src="" alt="Logo">
+                </div>
+                <div>
+                    <div id="brand-name" class="font-bold text-slate-900 text-base">Nexus HR-ERP</div>
+                    <div id="brand-slogan" class="text-xs text-slate-500">ระบบบริหารทรัพยากรบุคคลและเงินเดือน (หน้าเดียว)</div>
+                </div>
             </div>
-            <h1 class="brand-name text-2xl font-bold text-slate-900">Nexus HR-ERP</h1>
-            <p class="brand-slogan text-xs text-slate-500 mt-1">เลือกบัญชีเพื่อเข้าสู่หน้าของแต่ละบทบาท</p>
-        </div>
 
-        <form id="login-form" class="space-y-3 mb-6">
-            <input type="text" id="username" required placeholder="Username (เช่น admin, manager, emp1)"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm">
-            <input type="password" id="password" required placeholder="Password (ค่าเริ่มต้น: 123)"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm">
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-brand text-white font-semibold text-sm">เข้าสู่ระบบ</button>
-        </form>
-
-        <div class="border-t border-slate-100 pt-4">
-            <p class="text-xs text-center text-slate-400 mb-3">เข้าใช้งานแยกหน้าตามบทบาททันที</p>
-            <div class="grid grid-cols-3 gap-2">
-                <button onclick="demoGo('admin', 'admin.html')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-center">
-                    <div class="text-xs font-bold text-slate-800">หน้าแอดมิน</div>
-                    <div class="text-[10px] text-slate-500">admin.html</div>
+            <!-- สลับบทบาทใช้งาน -->
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchRole('employee')" id="tab-employee" class="role-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">
+                    พนักงาน
                 </button>
-                <button onclick="demoGo('manager', 'manager.html')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-center">
-                    <div class="text-xs font-bold text-slate-800">หน้าหัวหน้า</div>
-                    <div class="text-[10px] text-slate-500">manager.html</div>
+                <button onclick="switchRole('manager')" id="tab-manager" class="role-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">
+                    หัวหน้างาน
                 </button>
-                <button onclick="demoGo('emp1', 'employee.html')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-center">
-                    <div class="text-xs font-bold text-slate-800">หน้าพนักงาน</div>
-                    <div class="text-[10px] text-slate-500">employee.html</div>
+                <button onclick="switchRole('admin')" id="tab-admin" class="role-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">
+                    แอดมิน / HR
                 </button>
             </div>
-        </div>
-    </div>
 
-    <script src="core.js"></script>
+            <button onclick="resetAllData()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600 hover:bg-slate-100">
+                รีเซ็ตข้อมูลเริ่มต้น
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+
+        <!-- ==================== 1. มุมมองพนักงาน ==================== -->
+        <section id="view-employee" class="role-view space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- ลงเวลา GPS -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-slate-900">ลงเวลาเข้า-ออกงาน (GPS)</h2>
+                        <select id="emp-select-att" onchange="refreshAll()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs"></select>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                        <div id="gps-status" class="font-semibold text-slate-700">กำลังดึงพิกัด GPS...</div>
+                        <div id="gps-dist" class="text-slate-500">ระยะห่าง: -</div>
+                        <button type="button" onclick="useMockOfficeGPS()" class="mt-1 underline text-brand font-medium">
+                            จำลองพิกัดออฟฟิศ (สำหรับทดสอบ)
+                        </button>
+                    </div>
+
+                    <input type="text" id="att-note" placeholder="หมายเหตุ เช่น เข้าออฟฟิศ, พบลูกค้า"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="clockAction('IN')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+                            กดเข้างาน
+                        </button>
+                        <button onclick="clockAction('OUT')" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+                            กดออกงาน
+                        </button>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-700 mb-2">ประวัติการลงเวลา</h3>
+                        <div id="emp-att-list" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- ยื่นใบลา -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <h2 class="text-lg font-bold text-slate-900">ยื่นใบลาและเช็กโควตา</h2>
+                    <div id="emp-quota-box" class="text-xs text-brand font-medium bg-brand-light px-3.5 py-2.5 rounded-xl"></div>
+
+                    <form id="leave-form" class="space-y-3">
+                        <select id="leave-type" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                            <option value="ลาพักร้อน">ลาพักร้อน</option>
+                            <option value="ลาป่วย">ลาป่วย</option>
+                            <option value="ลากิจ">ลากิจ</option>
+                        </select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="date" id="leave-start" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <input type="date" id="leave-end" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" id="leave-days" step="0.5" min="0.5" value="1" required placeholder="จำนวนวัน"
+                                class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <input type="text" id="leave-reason" required placeholder="เหตุผลการลา"
+                                class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand text-white text-sm font-semibold">
+                            ส่งใบลา
+                        </button>
+                    </form>
+
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-700 mb-2">รายการใบลาของฉัน</h3>
+                        <div id="emp-leave-list" class="space-y-2 max-h-52 overflow-y-auto text-xs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-900 mb-3">สลิปเงินเดือน</h2>
+                    <div id="emp-payslip-list" class="space-y-2 text-xs"></div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-900 mb-3">ประกาศจากบริษัท</h2>
+                    <div id="emp-ann-list" class="space-y-2 text-xs"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. มุมมองหัวหน้างาน ==================== -->
+        <section id="view-manager" class="role-view hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 mb-3">อนุมัติ / ไม่อนุมัติใบลา</h2>
+                <div id="mgr-pending-leaves" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 mb-3">ตรวจสอบการลงเวลาและพิกัด GPS ของทีม</h2>
+                <div id="mgr-team-att" class="space-y-2 text-xs"></div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6">
+                <form id="mgr-ann-form" class="space-y-3">
+                    <h2 class="text-lg font-bold text-slate-900">โพสต์ประกาศแจ้งทีม</h2>
+                    <input type="text" id="mgr-ann-title" required placeholder="หัวข้อประกาศ"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    <textarea id="mgr-ann-content" rows="3" required placeholder="รายละเอียดประกาศ"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white text-sm font-semibold">
+                        เผยแพร่ประกาศ
+                    </button>
+                </form>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-2">ประกาศทั้งหมด</h3>
+                    <div id="mgr-ann-list" class="space-y-2 text-xs"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. มุมมองแอดมิน / HR ==================== -->
+        <section id="view-admin" class="role-view hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h2 class="text-lg font-bold text-slate-900">จัดการพนักงานและฐานเงินเดือน</h2>
+                <form id="add-emp-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                    <input type="text" id="new-emp-name" required placeholder="ชื่อ-นามสกุล"
+                        class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <input type="text" id="new-emp-pos" required placeholder="ตำแหน่ง"
+                        class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <input type="number" id="new-emp-salary" required value="25000" placeholder="ฐานเงินเดือน"
+                        class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <select id="new-emp-role" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                        <option value="พนักงาน">พนักงาน</option>
+                        <option value="หัวหน้างาน">หัวหน้างาน</option>
+                        <option value="HR / แอดมิน">HR / แอดมิน</option>
+                    </select>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">
+                        + เพิ่มพนักงาน
+                    </button>
+                </form>
+                <div id="adm-emp-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h2 class="text-lg font-bold text-slate-900">คำนวณเงินเดือน OT และรายการหัก</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <select id="pay-emp-select" onchange="syncPaySalary()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs"></select>
+                    <input type="text" id="pay-month" value="พฤศจิกายน 2569" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <input type="number" id="pay-base" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="ฐานเงินเดือน">
+                    <input type="number" id="pay-ot-hrs" step="0.5" value="0" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="ชั่วโมง OT (1.5x)">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" id="pay-bonus-label" value="เบี้ยขยัน" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="เงินได้เพิ่ม">
+                    <input type="number" id="pay-bonus-amt" value="1000" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="ยอดเงินบวก">
+                    <input type="number" id="pay-deduct-amt" value="750" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="ยอดหัก (ประกันสังคม/อื่นๆ)">
+                </div>
+                <button onclick="issuePayroll()" class="px-5 py-2.5 rounded-xl bg-brand text-white text-xs font-semibold">
+                    ออกสลิปเงินเดือน
+                </button>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <h2 class="text-lg font-bold text-slate-900">ปรับแต่งแบรนด์และธีมสี</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" id="cfg-name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="ชื่อระบบ / บริษัท">
+                    <input type="text" id="cfg-slogan" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="คำโปรย">
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs text-slate-600">สีหลัก:</label>
+                        <input type="color" id="cfg-color" class="w-10 h-8 rounded cursor-pointer">
+                        <input type="file" id="cfg-logo" accept="image/*" onchange="onLogoUpload(event)" class="text-xs">
+                    </div>
+                </div>
+                <button onclick="saveBranding()" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">
+                    บันทึกการตั้งค่าแบรนด์
+                </button>
+            </div>
+        </section>
+
+    </main>
+
     <script>
-        const db = loadDB();
-        applyThemeAndBrand(db);
+        const STORAGE_KEY = 'hr_erp_single_page_v1';
+        const DEFAULT_DATA = {
+            branding: {
+                companyName: 'Nexus HR-ERP',
+                slogan: 'ระบบบริหารทรัพยากรบุคคลและเงินเดือน (หน้าเดียว)',
+                logoBase64: '',
+                primaryColor: '#2563eb',
+                officeLat: 16.4419,
+                officeLng: 102.8360
+            },
+            employees: [
+                { id: 'e1', fullName: 'กิตติพงษ์ ขยันยิ่ง', position: 'IT Support', role: 'พนักงาน', baseSalary: 22000, quotas: { annual: 6, sick: 30, personal: 3 } },
+                { id: 'e2', fullName: 'วิภาดา มั่นคง', position: 'Team Lead', role: 'หัวหน้างาน', baseSalary: 38000, quotas: { annual: 6, sick: 30, personal: 3 } },
+                { id: 'e3', fullName: 'สมชาย ใจดี', position: 'HR Manager', role: 'HR / แอดมิน', baseSalary: 45000, quotas: { annual: 6, sick: 30, personal: 3 } }
+            ],
+            attendances: [
+                { id: 'a1', empId: 'e1', empName: 'กิตติพงษ์ ขยันยิ่ง', date: '29/11/2569', inTime: '08:30:00', inGps: '16.44190, 102.83600 (ในพื้นที่สำนักงาน)', outTime: null, outGps: null, note: 'เข้าออฟฟิศ' }
+            ],
+            leaves: [
+                { id: 'l1', empId: 'e1', empName: 'กิตติพงษ์ ขยันยิ่ง', type: 'ลาพักร้อน', startDate: '2026-12-04', endDate: '2026-12-05', days: 2, reason: 'กลับบ้าน', status: 'PENDING', note: '' }
+            ],
+            payrolls: [
+                { id: 'p1', empId: 'e1', empName: 'กิตติพงษ์ ขยันยิ่ง', month: 'พฤศจิกายน 2569', baseSalary: 22000, totalEarnings: 23100, totalDeductions: 750, netPay: 22350 }
+            ],
+            announcements: [
+                { id: 'n1', title: 'แจ้งระบบลงเวลา GPS', content: 'กรุณากดลงเวลาเข้าและออกงานทุกวัน', author: 'HR / แอดมิน', date: '29 พ.ย. 2569' }
+            ]
+        };
 
-        function redirectByRole(user, preferredPage) {
-            setActiveSession(user);
-            if (preferredPage) return window.location.href = preferredPage;
-            if (user.permissions.manage_users || user.permissions.manage_payroll || user.permissions.manage_branding) {
-                window.location.href = 'admin.html';
-            } else if (user.permissions.approve_leave) {
-                window.location.href = 'manager.html';
+        let db = loadDB();
+        let currentRole = 'employee';
+        let currentCoords = null;
+        let tempLogo = db.branding.logoBase64 || '';
+
+        function loadDB() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DATA));
+                return JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+            return JSON.parse(raw);
+        }
+
+        function saveDB() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        function resetAllData() {
+            if (!confirm('ต้องการรีเซ็ตข้อมูลทั้งหมดกลับเป็นค่าเริ่มต้นใช่ไหม?')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            db = loadDB();
+            tempLogo = '';
+            applyBranding();
+            refreshAll();
+        }
+
+        function switchRole(role) {
+            currentRole = role;
+            document.querySelectorAll('.role-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-' + role).classList.remove('hidden');
+
+            document.querySelectorAll('.role-tab').forEach(btn => {
+                btn.className = 'role-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:bg-white/70';
+            });
+            const activeBtn = document.getElementById('tab-' + role);
+            activeBtn.className = 'role-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-brand text-white shadow-sm';
+            refreshAll();
+        }
+
+        function applyBranding() {
+            const b = db.branding;
+            document.documentElement.style.setProperty('--primary', b.primaryColor);
+            document.documentElement.style.setProperty('--primary-hover', b.primaryColor);
+            document.documentElement.style.setProperty('--primary-light', b.primaryColor + '18');
+
+            document.getElementById('brand-name').textContent = b.companyName;
+            document.getElementById('brand-slogan').textContent = b.slogan;
+            document.getElementById('brand-logo-text').textContent = (b.companyName || 'HR').substring(0, 2).toUpperCase();
+
+            const img = document.getElementById('brand-logo-img');
+            const txt = document.getElementById('brand-logo-text');
+            if (b.logoBase64) {
+                img.src = b.logoBase64;
+                img.classList.remove('hidden');
+                txt.classList.add('hidden');
             } else {
-                window.location.href = 'employee.html';
+                img.classList.add('hidden');
+                txt.classList.remove('hidden');
             }
         }
 
-        function demoGo(username, page) {
-            const freshDb = loadDB();
-            const u = freshDb.users.find(x => x.username === username);
-            if (u) redirectByRole(u, page);
+        function calcDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
         }
 
-        document.getElementById('login-form').addEventListener('submit', function(e) {
+        function setGPS(lat, lng, label) {
+            const dist = calcDistance(lat, lng, Number(db.branding.officeLat), Number(db.branding.officeLng));
+            const inside = dist <= 500;
+            currentCoords = `${lat.toFixed(5)}, ${lng.toFixed(5)} (${inside ? 'ในพื้นที่สำนักงาน' : 'นอกพื้นที่'})`;
+            document.getElementById('gps-status').textContent = `พิกัด: ${lat.toFixed(5)}, ${lng.toFixed(5)} ${label}`;
+            document.getElementById('gps-dist').textContent = `ระยะห่าง: ${dist} เมตร (${inside ? 'ในรัศมี' : 'นอกรัศมี'})`;
+        }
+
+        function useMockOfficeGPS() {
+            setGPS(Number(db.branding.officeLat), Number(db.branding.officeLng), '[จำลอง]');
+        }
+
+        function initGPS() {
+            if ('geolocation' in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    pos => setGPS(pos.coords.latitude, pos.coords.longitude, '[GPS จริง]'),
+                    () => useMockOfficeGPS()
+                );
+            } else {
+                useMockOfficeGPS();
+            }
+        }
+
+        function clockAction(type) {
+            if (!currentCoords) useMockOfficeGPS();
+            const empId = document.getElementById('emp-select-att').value;
+            const emp = db.employees.find(e => e.id === empId) || db.employees[0];
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('th-TH');
+            const timeStr = now.toLocaleTimeString('th-TH', { hour12: false });
+            const note = document.getElementById('att-note').value.trim() || '-';
+
+            let rec = db.attendances.find(a => a.empId === emp.id && a.date === dateStr);
+            if (type === 'IN') {
+                if (rec) return alert('วันนี้กดเข้างานไปแล้ว');
+                db.attendances.unshift({
+                    id: 'a_' + Date.now(), empId: emp.id, empName: emp.fullName,
+                    date: dateStr, inTime: timeStr, inGps: currentCoords, outTime: null, outGps: null, note
+                });
+                alert('บันทึกเวลาเข้างานเรียบร้อย');
+            } else {
+                if (!rec) return alert('กรุณากดเข้างานก่อน');
+                rec.outTime = timeStr;
+                rec.outGps = currentCoords;
+                alert('บันทึกเวลาออกงานเรียบร้อย');
+            }
+            document.getElementById('att-note').value = '';
+            saveDB();
+            refreshAll();
+        }
+
+        document.getElementById('leave-form').addEventListener('submit', function(e) {
             e.preventDefault();
-            const freshDb = loadDB();
-            const u = document.getElementById('username').value.trim();
-            const p = document.getElementById('password').value.trim();
-            const found = freshDb.users.find(x => x.username === u && x.password === p);
-            if (!found) return alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-            redirectByRole(found);
+            const empId = document.getElementById('emp-select-att').value;
+            const emp = db.employees.find(x => x.id === empId) || db.employees[0];
+            db.leaves.unshift({
+                id: 'l_' + Date.now(),
+                empId: emp.id,
+                empName: emp.fullName,
+                type: document.getElementById('leave-type').value,
+                startDate: document.getElementById('leave-start').value,
+                endDate: document.getElementById('leave-end').value,
+                days: parseFloat(document.getElementById('leave-days').value),
+                reason: document.getElementById('leave-reason').value.trim(),
+                status: 'PENDING',
+                note: ''
+            });
+            saveDB();
+            this.reset();
+            document.getElementById('leave-days').value = 1;
+            refreshAll();
+            alert('ส่งใบลาเรียบร้อยแล้ว');
         });
+
+        function decideLeave(id, status) {
+            const lv = db.leaves.find(x => x.id === id);
+            if (!lv) return;
+            const note = prompt(status === 'APPROVED' ? 'หมายเหตุอนุมัติ:' : 'เหตุผลที่ไม่อนุมัติ:', status === 'APPROVED' ? 'อนุมัติ' : 'ไม่อนุมัติ');
+            if (note === null) return;
+            lv.status = status;
+            lv.note = note;
+            if (status === 'APPROVED') {
+                const emp = db.employees.find(e => e.id === lv.empId);
+                if (emp) {
+                    if (lv.type === 'ลาพักร้อน') emp.quotas.annual = Math.max(0, emp.quotas.annual - lv.days);
+                    if (lv.type === 'ลาป่วย') emp.quotas.sick = Math.max(0, emp.quotas.sick - lv.days);
+                    if (lv.type === 'ลากิจ') emp.quotas.personal = Math.max(0, emp.quotas.personal - lv.days);
+                }
+            }
+            saveDB();
+            refreshAll();
+        }
+
+        document.getElementById('mgr-ann-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            db.announcements.unshift({
+                id: 'n_' + Date.now(),
+                title: document.getElementById('mgr-ann-title').value.trim(),
+                content: document.getElementById('mgr-ann-content').value.trim(),
+                author: 'หัวหน้างาน',
+                date: new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' })
+            });
+            saveDB();
+            this.reset();
+            refreshAll();
+            alert('เผยแพร่ประกาศเรียบร้อย');
+        });
+
+        document.getElementById('add-emp-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            db.employees.push({
+                id: 'e_' + Date.now(),
+                fullName: document.getElementById('new-emp-name').value.trim(),
+                position: document.getElementById('new-emp-pos').value.trim(),
+                role: document.getElementById('new-emp-role').value,
+                baseSalary: Number(document.getElementById('new-emp-salary').value) || 20000,
+                quotas: { annual: 6, sick: 30, personal: 3 }
+            });
+            saveDB();
+            this.reset();
+            document.getElementById('new-emp-salary').value = 25000;
+            refreshAll();
+            alert('เพิ่มพนักงานเรียบร้อย');
+        });
+
+        function syncPaySalary() {
+            const emp = db.employees.find(e => e.id === document.getElementById('pay-emp-select').value);
+            if (emp) document.getElementById('pay-base').value = emp.baseSalary;
+        }
+
+        function issuePayroll() {
+            const emp = db.employees.find(e => e.id === document.getElementById('pay-emp-select').value);
+            if (!emp) return;
+            const base = Number(document.getElementById('pay-base').value) || 0;
+            const otHrs = Number(document.getElementById('pay-ot-hrs').value) || 0;
+            const otAmt = Math.round((base / 30 / 8) * 1.5 * otHrs);
+            const bonus = Number(document.getElementById('pay-bonus-amt').value) || 0;
+            const deduct = Number(document.getElementById('pay-deduct-amt').value) || 0;
+            const totalEarnings = base + otAmt + bonus;
+            const netPay = totalEarnings - deduct;
+
+            db.payrolls.unshift({
+                id: 'p_' + Date.now(),
+                empId: emp.id,
+                empName: emp.fullName,
+                month: document.getElementById('pay-month').value.trim() || 'ปัจจุบัน',
+                baseSalary: base,
+                totalEarnings,
+                totalDeductions: deduct,
+                netPay
+            });
+            saveDB();
+            refreshAll();
+            alert(`ออกสลิปให้ ${emp.fullName} เรียบร้อย (รับสุทธิ ${netPay.toLocaleString()} บาท)`);
+        }
+
+        function onLogoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => { tempLogo = ev.target.result; };
+            reader.readAsDataURL(file);
+        }
+
+        function saveBranding() {
+            db.branding.companyName = document.getElementById('cfg-name').value.trim() || 'Nexus HR-ERP';
+            db.branding.slogan = document.getElementById('cfg-slogan').value.trim();
+            db.branding.primaryColor = document.getElementById('cfg-color').value;
+            db.branding.logoBase64 = tempLogo;
+            saveDB();
+            applyBranding();
+            alert('บันทึกแบรนด์และธีมสีเรียบร้อย');
+        }
+
+        function renderAnnHTML(list) {
+            return list.map(n => `
+                <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+                    <div class="font-bold text-slate-900">${n.title}</div>
+                    <div class="text-slate-600 mt-0.5">${n.content}</div>
+                    <div class="text-[11px] text-slate-400 mt-1">โดย ${n.author} • ${n.date}</div>
+                </div>
+            `).join('') || '<p class="text-slate-400">ยังไม่มีประกาศ</p>';
+        }
+
+        function refreshAll() {
+            const selectedEmpId = document.getElementById('emp-select-att').value || db.employees[0]?.id;
+            document.getElementById('emp-select-att').innerHTML = db.employees.map(e =>
+                `<option value="${e.id}" ${e.id === selectedEmpId ? 'selected' : ''}>${e.fullName} (${e.position})</option>`
+            ).join('');
+
+            const activeEmp = db.employees.find(e => e.id === document.getElementById('emp-select-att').value) || db.employees[0];
+            if (activeEmp) {
+                document.getElementById('emp-quota-box').textContent =
+                    `โควตาคงเหลือ (${activeEmp.fullName}) — พักร้อน: ${activeEmp.quotas.annual} วัน | ลาป่วย: ${activeEmp.quotas.sick} วัน | ลากิจ: ${activeEmp.quotas.personal} วัน`;
+            }
+
+            const myAtt = db.attendances.filter(a => a.empId === activeEmp?.id);
+            document.getElementById('emp-att-list').innerHTML = myAtt.map(a => `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="font-bold text-slate-800">${a.date} (${a.note})</div>
+                    <div class="text-emerald-700">เข้า: ${a.inTime} — ${a.inGps}</div>
+                    <div class="text-rose-700">ออก: ${a.outTime ? `${a.outTime} — ${a.outGps}` : 'ยังไม่ลงเวลาออก'}</div>
+                </div>
+            `).join('') || '<p class="text-slate-400">ยังไม่มีประวัติลงเวลา</p>';
+
+            const myLeaves = db.leaves.filter(l => l.empId === activeEmp?.id);
+            document.getElementById('emp-leave-list').innerHTML = myLeaves.map(l => {
+                const badge = l.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700'
+                    : l.status === 'REJECTED' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700';
+                const label = l.status === 'APPROVED' ? 'อนุมัติแล้ว' : l.status === 'REJECTED' ? 'ไม่อนุมัติ' : 'รออนุมัติ';
+                return `
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-start gap-2">
+                        <div>
+                            <div class="font-bold text-slate-800">${l.type} (${l.days} วัน)</div>
+                            <div class="text-slate-500">${l.startDate} ถึง ${l.endDate} — ${l.reason}</div>
+                            ${l.note ? `<div class="text-brand mt-0.5">หมายเหตุ: ${l.note}</div>` : ''}
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full font-semibold shrink-0 ${badge}">${label}</span>
+                    </div>
+                `;
+            }).join('') || '<p class="text-slate-400">ยังไม่มีใบลา</p>';
+
+            const mySlips = db.payrolls.filter(p => p.empId === activeEmp?.id);
+            document.getElementById('emp-payslip-list').innerHTML = mySlips.map(p => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-slate-900">รอบเดือน ${p.month} (${p.empName})</div>
+                        <div class="text-slate-500">รายได้รวม ${p.totalEarnings.toLocaleString()} | หัก ${p.totalDeductions.toLocaleString()}</div>
+                    </div>
+                    <div class="font-bold text-emerald-700">รับสุทธิ ${p.netPay.toLocaleString()} ฿</div>
+                </div>
+            `).join('') || '<p class="text-slate-400">ยังไม่มีสลิปเงินเดือน</p>';
+
+            const annHtml = renderAnnHTML(db.announcements);
+            document.getElementById('emp-ann-list').innerHTML = annHtml;
+            document.getElementById('mgr-ann-list').innerHTML = annHtml;
+
+            // Manager
+            const pending = db.leaves.filter(l => l.status === 'PENDING');
+            document.getElementById('mgr-pending-leaves').innerHTML = pending.length ? pending.map(l => `
+                <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div>
+                        <div class="font-bold text-slate-900 text-sm">${l.empName} — ${l.type} (${l.days} วัน)</div>
+                        <div class="text-slate-600">${l.startDate} ถึง ${l.endDate} | เหตุผล: ${l.reason}</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="decideLeave('${l.id}', 'APPROVED')" class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white font-semibold">อนุมัติ</button>
+                        <button onclick="decideLeave('${l.id}', 'REJECTED')" class="px-3.5 py-2 rounded-lg bg-rose-600 text-white font-semibold">ไม่อนุมัติ</button>
+                    </div>
+                </div>
+            `).join('') : '<p class="text-xs text-slate-400">ไม่มีใบลารออนุมัติ</p>';
+
+            document.getElementById('mgr-team-att').innerHTML = db.attendances.map(a => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <div><span class="font-bold text-slate-800">${a.empName}</span> (${a.date}) — ${a.note}</div>
+                    <div class="text-slate-600">เข้า ${a.inTime} [${a.inGps}] | ออก ${a.outTime ? `${a.outTime} [${a.outGps}]` : '-'}</div>
+                </div>
+            `).join('');
+
+            // Admin
+            document.getElementById('adm-emp-list').innerHTML = db.employees.map(e => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="font-bold text-slate-800">${e.fullName}</div>
+                    <div class="text-slate-500">${e.position} • ${e.role} • ${e.baseSalary.toLocaleString()} ฿</div>
+                </div>
+            `).join('');
+
+            const prevPayId = document.getElementById('pay-emp-select').value || db.employees[0]?.id;
+            document.getElementById('pay-emp-select').innerHTML = db.employees.map(e =>
+                `<option value="${e.id}" ${e.id === prevPayId ? 'selected' : ''}>${e.fullName}</option>`
+            ).join('');
+            syncPaySalary();
+
+            document.getElementById('cfg-name').value = db.branding.companyName;
+            document.getElementById('cfg-slogan').value = db.branding.slogan;
+            document.getElementById('cfg-color').value = db.branding.primaryColor;
+        }
+
+        applyBranding();
+        initGPS();
+        switchRole('employee');
     </script>
 </body>
 </html>
