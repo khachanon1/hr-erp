@@ -107,7 +107,7 @@
                 </div>
                 <span class="brand-company-name font-bold text-slate-800 text-base">Nexus HR-ERP</span>
             </div>
-            <button onclick="toggleMobileSidebar()" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <button type="button" onclick="toggleMobileSidebar()" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
         </header>
@@ -147,7 +147,7 @@
                     </select>
                 </div>
 
-                <button onclick="logout()" class="w-full py-2 px-3 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 text-xs font-medium flex items-center justify-center gap-2 transition">
+                <button type="button" onclick="logout()" class="w-full py-2 px-3 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 text-xs font-medium flex items-center justify-center gap-2 transition">
                     ออกจากระบบ
                 </button>
             </div>
@@ -202,10 +202,10 @@
                             <p class="text-xs text-slate-500 mt-1">บันทึกเวลาและพิกัด GPS ลงฐานข้อมูล Supabase พร้อมตรวจสอบระยะห่างจากสำนักงาน</p>
                         </div>
                         <div class="mt-6 space-y-2">
-                            <button onclick="switchView('attendance')" class="w-full py-2.5 px-4 rounded-xl bg-brand text-white text-sm font-semibold shadow-sm transition">
+                            <button type="button" onclick="switchView('attendance')" class="w-full py-2.5 px-4 rounded-xl bg-brand text-white text-sm font-semibold shadow-sm transition">
                                 ไปหน้าลงเวลา GPS ทันที →
                             </button>
-                            <button onclick="refreshFromSupabase()" class="w-full py-2 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium transition">
+                            <button type="button" onclick="refreshFromSupabase()" class="w-full py-2 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium transition">
                                 ซิงก์ข้อมูลจาก Supabase ล่าสุด
                             </button>
                         </div>
@@ -214,7 +214,7 @@
                     <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-lg font-bold text-slate-900">ประกาศข่าวสารล่าสุดจากบริษัท</h3>
-                            <button onclick="switchView('announcements')" class="text-xs font-semibold text-brand hover:underline">ดูทั้งหมด</button>
+                            <button type="button" onclick="switchView('announcements')" class="text-xs font-semibold text-brand hover:underline">ดูทั้งหมด</button>
                         </div>
                         <div id="dash-announcements-list" class="space-y-3"></div>
                     </div>
@@ -474,13 +474,11 @@
                     </div>
                 </div>
 
-                <!-- Payslip / Payroll List -->
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                     <h3 class="text-lg font-bold text-slate-900 mb-4">รายการสลิปเงินเดือน</h3>
                     <div id="payroll-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                 </div>
 
-                <!-- Printable Payslip Box -->
                 <div id="printable-payslip" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-200 pb-4">
                         <div>
@@ -518,7 +516,7 @@
             <section id="view-employees" class="view-section hidden space-y-6">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">จัดการพนักงานและสิทธิ์การใช้งาน</h1>
-                    <p class="text-sm text-slate-500">เพิ่มข้อมูลพนักงาน ตั้งฐานเงินเดือน และปรับสิทธิ์การใช้งานรายบุคคล</p>
+                    <p class="text-sm text-slate-500">เพิ่มข้อมูลพนักงานและตั้งฐานเงินเดือนลงฐานข้อมูล Supabase</p>
                 </div>
 
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
@@ -580,7 +578,7 @@
 
     <script>
         const SUPABASE_URL = 'https://irxzpxawmnfwaevweapb.supabase.co';
-        const SUPABASE_ANON_KEY = 'วาง_ANON_KEY_ตรงนี้';
+        const SUPABASE_ANON_KEY = 'วาง_คีย์_SUPABASE_ตรงนี้';
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const BRAND_STORAGE_KEY = 'hr_erp_brand_cfg_v1';
@@ -808,7 +806,7 @@
                 console.error(err);
                 if (!state.users.length) state.users = [...DEFAULT_EMPLOYEES];
                 if (loginBadge) {
-                    loginBadge.textContent = 'ตรวจ Anon Key หรือตาราง Supabase';
+                    loginBadge.textContent = 'ตรวจ API Key หรือตาราง Supabase';
                     loginBadge.className = 'mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700';
                 }
                 if (sideStatus) sideStatus.textContent = 'Supabase Offline Mode';
