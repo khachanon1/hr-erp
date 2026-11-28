@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HR-ERP Cloud Platform | ระบบบริหารทรัพยากรบุคคล</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -23,8 +24,7 @@
         .text-brand { color: var(--primary-color) !important; }
         .border-brand { border-color: var(--primary-color) !important; }
         .ring-brand:focus { --tw-ring-color: var(--primary-color) !important; }
-        
-        /* Custom Scrollbar */
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
@@ -33,15 +33,14 @@
         @media print {
             body * { visibility: hidden; }
             #printable-payslip, #printable-payslip * { visibility: visible; }
-            #printable-payslip { position: absolute; left: 0; top: 0; width: 100%; }
+            #printable-payslip { position: fixed; left: 0; top: 0; width: 100%; background: #fff; padding: 24px; }
             .no-print { display: none !important; }
         }
     </style>
 </head>
 <body class="text-slate-800 antialiased">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
 
     <!-- ==================== LOGIN SCREEN ==================== -->
     <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4">
@@ -54,17 +53,20 @@
                     </div>
                     <h1 id="login-company-name" class="text-2xl font-bold text-slate-900">Nexus HR-ERP</h1>
                     <p id="login-company-slogan" class="text-sm text-slate-500 mt-1">ระบบบริหารทรัพยากรบุคคลและเงินเดือนอัจฉริยะ</p>
+                    <span id="db-badge-login" class="mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+                        กำลังเชื่อมต่อ Supabase...
+                    </span>
                 </div>
 
                 <form id="login-form" class="space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อผู้ใช้งาน (Username)</label>
-                        <input type="text" id="login-username" required placeholder="กรอกชื่อผู้ใช้งาน"
+                        <input type="text" id="login-username" required placeholder="เช่น admin, manager, emp1"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 ring-brand text-sm">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน (Password)</label>
-                        <input type="password" id="login-password" required placeholder="กรอกรหัสผ่าน"
+                        <input type="password" id="login-password" required placeholder="รหัสผ่านเริ่มต้น: 123"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 ring-brand text-sm">
                     </div>
                     <button type="submit" class="w-full py-3 rounded-xl bg-brand text-white font-semibold shadow-md transition duration-200">
@@ -72,19 +74,18 @@
                     </button>
                 </form>
 
-                <!-- Quick Demo Login -->
                 <div class="mt-6 pt-6 border-t border-slate-100">
                     <p class="text-xs text-center text-slate-400 mb-3 font-medium">เข้าสู่ระบบด่วน (บัญชีทดสอบระบบ)</p>
                     <div class="grid grid-cols-3 gap-2">
-                        <button onclick="quickLogin('admin')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-center transition">
+                        <button type="button" onclick="quickLogin('admin')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-center transition">
                             <div class="text-xs font-bold text-slate-800">Admin / HR</div>
                             <div class="text-[10px] text-slate-500">สิทธิ์เต็มระบบ</div>
                         </button>
-                        <button onclick="quickLogin('manager')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-center transition">
+                        <button type="button" onclick="quickLogin('manager')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-center transition">
                             <div class="text-xs font-bold text-slate-800">หัวหน้างาน</div>
                             <div class="text-[10px] text-slate-500">อนุมัติใบลา</div>
                         </button>
-                        <button onclick="quickLogin('emp1')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-center transition">
+                        <button type="button" onclick="quickLogin('emp1')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-center transition">
                             <div class="text-xs font-bold text-slate-800">พนักงาน</div>
                             <div class="text-[10px] text-slate-500">ลงเวลา / ขอลา</div>
                         </button>
@@ -96,9 +97,9 @@
 
     <!-- ==================== MAIN APP LAYOUT ==================== -->
     <div id="app-layout" class="hidden min-h-screen flex flex-col md:flex-row">
-        
+
         <!-- Mobile Header -->
-        <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+        <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30 no-print">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-lg bg-brand flex items-center justify-center text-white font-bold overflow-hidden">
                     <span class="brand-logo-text">HR</span>
@@ -112,9 +113,8 @@
         </header>
 
         <!-- Sidebar -->
-        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full md:translate-x-0 md:static transition-transform duration-200 flex flex-col justify-between">
+        <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full md:translate-x-0 md:static transition-transform duration-200 flex flex-col justify-between">
             <div>
-                <!-- Brand Header -->
                 <div class="p-5 border-b border-slate-100 flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0 overflow-hidden">
                         <span class="brand-logo-text">HR</span>
@@ -122,29 +122,22 @@
                     </div>
                     <div class="overflow-hidden">
                         <h2 class="brand-company-name font-bold text-slate-900 truncate text-base">Nexus HR-ERP</h2>
-                        <p class="brand-company-slogan text-xs text-slate-400 truncate">Cloud Workspace</p>
+                        <p id="db-status-sidebar" class="brand-company-slogan text-xs text-slate-400 truncate">Supabase Connected</p>
                     </div>
                 </div>
 
-                <!-- Navigation Menu -->
-                <nav id="sidebar-nav" class="p-3 space-y-1">
-                    <!-- Populated via JS based on permissions -->
-                </nav>
+                <nav id="sidebar-nav" class="p-3 space-y-1"></nav>
             </div>
 
-            <!-- User Profile & Quick Switch -->
             <div class="p-4 border-t border-slate-100 bg-slate-50/70">
                 <div class="flex items-center gap-3 mb-3">
-                    <div id="user-avatar" class="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center font-bold text-sm shrink-0">
-                        AD
-                    </div>
+                    <div id="user-avatar" class="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center font-bold text-sm shrink-0">AD</div>
                     <div class="overflow-hidden">
                         <div id="user-fullname" class="text-sm font-semibold text-slate-800 truncate">สมชาย ใจดี</div>
                         <div id="user-role-badge" class="text-xs text-brand font-medium truncate">Administrator</div>
                     </div>
                 </div>
-                
-                <!-- Role Switcher for Testing -->
+
                 <div class="mb-3">
                     <label class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">สลับบัญชีทดสอบ</label>
                     <select id="role-switcher" onchange="quickLogin(this.value)" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none">
@@ -155,18 +148,16 @@
                 </div>
 
                 <button onclick="logout()" class="w-full py-2 px-3 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 text-xs font-medium flex items-center justify-center gap-2 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                     ออกจากระบบ
                 </button>
             </div>
         </aside>
 
-        <!-- Overlay for mobile sidebar -->
-        <div id="sidebar-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden"></div>
+        <div id="sidebar-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden no-print"></div>
 
         <!-- Main Content Area -->
         <main class="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
-            
+
             <!-- 1. DASHBOARD VIEW -->
             <section id="view-dashboard" class="view-section space-y-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -176,61 +167,56 @@
                     </div>
                     <div class="text-right bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm">
                         <div id="live-clock" class="text-lg font-bold text-brand">00:00:00</div>
-                        <div id="live-date" class="text-xs text-slate-500">วันอาทิตย์ที่ 1 มกราคม 2569</div>
+                        <div id="live-date" class="text-xs text-slate-500"></div>
                     </div>
                 </div>
 
-                <!-- Summary Stats -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="text-xs font-medium text-slate-400">สถานะลงเวลาวันนี้</div>
-                        <div id="stat-attendance" class="text-xl font-bold text-slate-800 mt-1">ยังไม่ลงเวลาเข้า</div>
-                        <div id="stat-attendance-sub" class="text-xs text-slate-500 mt-1">กรุณากดลงเวลาพร้อมพิกัด GPS</div>
+                        <div id="stat-attendance" class="text-xl font-bold text-slate-800 mt-1">-</div>
+                        <div id="stat-attendance-sub" class="text-xs text-slate-500 mt-1">ข้อมูลจากฐานข้อมูล Supabase</div>
                     </div>
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="text-xs font-medium text-slate-400">วันลาพักร้อนคงเหลือ</div>
                         <div id="stat-leave-quota" class="text-xl font-bold text-brand mt-1">6 วัน</div>
-                        <div class="text-xs text-slate-500 mt-1">จากสิทธิ์ทั้งหมด 6 วัน/ปี</div>
+                        <div class="text-xs text-slate-500 mt-1">อัปเดตเมื่อใบลาได้รับการอนุมัติ</div>
                     </div>
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="text-xs font-medium text-slate-400">รายการรออนุมัติ (ใบลา)</div>
                         <div id="stat-pending-leaves" class="text-xl font-bold text-amber-600 mt-1">0 รายการ</div>
-                        <div class="text-xs text-slate-500 mt-1">อัปเดตสถานะแบบเรียลไทม์</div>
+                        <div class="text-xs text-slate-500 mt-1">สถานะ PENDING ในระบบ</div>
                     </div>
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="text-xs font-medium text-slate-400">จำนวนพนักงานในระบบ</div>
-                        <div id="stat-total-emp" class="text-xl font-bold text-emerald-600 mt-1">3 คน</div>
-                        <div class="text-xs text-slate-500 mt-1">สถานะปฏิบัติงานปกติ</div>
+                        <div id="stat-total-emp" class="text-xl font-bold text-emerald-600 mt-1">0 คน</div>
+                        <div class="text-xs text-slate-500 mt-1">ตาราง employees</div>
                     </div>
                 </div>
 
-                <!-- Quick Actions & Latest Announcements -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Quick GPS Card -->
                     <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
                         <div>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light text-brand mb-3">
-                                ระบบลงเวลาด่วน
-                            </span>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light text-brand mb-3">ระบบลงเวลาด่วน</span>
                             <h3 class="text-lg font-bold text-slate-900">บันทึกเวลาเข้า-ออกงาน</h3>
-                            <p class="text-xs text-slate-500 mt-1">ระบบจะบันทึกพิกัด GPS ปัจจุบันของคุณโดยอัตโนมัติเพื่อยืนยันตำแหน่งปฏิบัติงาน</p>
+                            <p class="text-xs text-slate-500 mt-1">บันทึกเวลาและพิกัด GPS ลงฐานข้อมูล Supabase พร้อมตรวจสอบระยะห่างจากสำนักงาน</p>
                         </div>
                         <div class="mt-6 space-y-2">
                             <button onclick="switchView('attendance')" class="w-full py-2.5 px-4 rounded-xl bg-brand text-white text-sm font-semibold shadow-sm transition">
                                 ไปหน้าลงเวลา GPS ทันที →
                             </button>
+                            <button onclick="refreshFromSupabase()" class="w-full py-2 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium transition">
+                                ซิงก์ข้อมูลจาก Supabase ล่าสุด
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Announcements Preview -->
                     <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-lg font-bold text-slate-900">ประกาศข่าวสารล่าสุดจากบริษัท</h3>
                             <button onclick="switchView('announcements')" class="text-xs font-semibold text-brand hover:underline">ดูทั้งหมด</button>
                         </div>
-                        <div id="dash-announcements-list" class="space-y-3">
-                            <!-- Populated by JS -->
-                        </div>
+                        <div id="dash-announcements-list" class="space-y-3"></div>
                     </div>
                 </div>
             </section>
@@ -239,50 +225,47 @@
             <section id="view-attendance" class="view-section hidden space-y-6">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">ลงเวลาเข้า-ออกงาน (GPS Time Attendance)</h1>
-                    <p class="text-sm text-slate-500">ตรวจสอบและบันทึกพิกัดสถานที่ปฏิบัติงานจริงทั้งเวลาเข้าและออก</p>
+                    <p class="text-sm text-slate-500">บันทึกพิกัด GPS ทั้งเวลาเข้าและออกงานลงฐานข้อมูล Supabase</p>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Clock-in/out Control Panel -->
                     <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
                         <div class="text-center p-4 rounded-xl bg-slate-50 border border-slate-100">
                             <div id="att-clock" class="text-3xl font-bold text-slate-900">00:00:00</div>
-                            <div id="att-date" class="text-xs text-slate-500 mt-1">วันที่ปัจจุบัน</div>
+                            <div id="att-date" class="text-xs text-slate-500 mt-1"></div>
                         </div>
 
-                        <!-- GPS Status Box -->
                         <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                                     <span id="gps-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
                                     สถานะพิกัด GPS
                                 </span>
-                                <button onclick="fetchCurrentGPS()" class="text-xs text-brand font-medium hover:underline">รีเฟรชพิกัด</button>
+                                <button type="button" onclick="fetchCurrentGPS()" class="text-xs text-brand font-medium hover:underline">รีเฟรชพิกัด</button>
                             </div>
                             <div id="gps-coords" class="text-xs font-mono text-slate-600">กำลังค้นหาพิกัด...</div>
                             <div id="gps-distance" class="text-xs text-slate-500">ระยะห่างจากสำนักงาน: -</div>
-                            <button onclick="simulateOfficeGPS()" class="mt-1 w-full py-1.5 px-2 rounded-lg bg-slate-200/70 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition">
+                            <button type="button" onclick="simulateOfficeGPS()" class="mt-1 w-full py-1.5 px-2 rounded-lg bg-slate-200/70 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition">
                                 📍 จำลองพิกัดที่สำนักงานใหญ่ (สำหรับทดสอบ)
                             </button>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">หมายเหตุการปฏิบัติงาน (ถ้ามี)</label>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">หมายเหตุการปฏิบัติงาน</label>
                             <input type="text" id="att-note" placeholder="เช่น เข้าออฟฟิศ, พบลูกค้า, Work From Home"
                                 class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand">
                         </div>
 
                         <div class="grid grid-cols-2 gap-3 pt-2">
-                            <button onclick="recordAttendance('IN')" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
-                                <span>เข้างาน (Clock In)</span>
+                            <button type="button" onclick="recordAttendance('IN')" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">
+                                เข้างาน (Clock In)
                             </button>
-                            <button onclick="recordAttendance('OUT')" class="py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
-                                <span>ออกงาน (Clock Out)</span>
+                            <button type="button" onclick="recordAttendance('OUT')" class="py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition">
+                                ออกงาน (Clock Out)
                             </button>
                         </div>
                     </div>
 
-                    <!-- Attendance History Table -->
                     <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-lg font-bold text-slate-900">ประวัติการลงเวลาเข้า-ออกงาน</h3>
@@ -299,9 +282,7 @@
                                         <th class="py-3 px-3">หมายเหตุ</th>
                                     </tr>
                                 </thead>
-                                <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-sm">
-                                    <!-- Populated by JS -->
-                                </tbody>
+                                <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                             </table>
                         </div>
                     </div>
@@ -310,46 +291,42 @@
 
             <!-- 3. LEAVE REQUEST & APPROVAL VIEW -->
             <section id="view-leaves" class="view-section hidden space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h1 class="text-2xl font-bold text-slate-900">ระบบลางานและอนุมัติใบลา</h1>
-                        <p class="text-sm text-slate-500">พนักงานส่งคำขอลา และหัวหน้างานตรวจสอบอนุมัติใบลา</p>
-                    </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">ระบบลางานและอนุมัติใบลา</h1>
+                    <p class="text-sm text-slate-500">พนักงานส่งคำขอลา และหัวหน้างาน / HR ตรวจสอบอนุมัติใบลา</p>
                 </div>
 
-                <!-- Leave Quotas -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-center justify-between">
                         <div>
                             <div class="text-xs text-slate-500">ลาพักร้อนคงเหลือ</div>
-                            <div id="quota-annual" class="text-xl font-bold text-brand mt-0.5">6 / 6 วัน</div>
+                            <div id="quota-annual" class="text-xl font-bold text-brand mt-0.5">6 วัน</div>
                         </div>
                         <div class="w-10 h-10 rounded-lg bg-brand-light text-brand flex items-center justify-center font-bold">พัก</div>
                     </div>
                     <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-center justify-between">
                         <div>
                             <div class="text-xs text-slate-500">ลาป่วยคงเหลือ</div>
-                            <div id="quota-sick" class="text-xl font-bold text-emerald-600 mt-0.5">30 / 30 วัน</div>
+                            <div id="quota-sick" class="text-xl font-bold text-emerald-600 mt-0.5">30 วัน</div>
                         </div>
                         <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">ป่วย</div>
                     </div>
                     <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-center justify-between">
                         <div>
                             <div class="text-xs text-slate-500">ลากิจคงเหลือ</div>
-                            <div id="quota-personal" class="text-xl font-bold text-amber-600 mt-0.5">3 / 3 วัน</div>
+                            <div id="quota-personal" class="text-xl font-bold text-amber-600 mt-0.5">3 วัน</div>
                         </div>
                         <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold">กิจ</div>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Request Leave Form (For User) -->
                     <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
                         <h3 class="text-lg font-bold text-slate-900 mb-4">ยื่นแบบฟอร์มขอลา</h3>
                         <form id="leave-form" class="space-y-4">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">ประเภทการลา</label>
-                                <select id="leave-type" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand">
+                                <select id="leave-type" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                                     <option value="ลาพักร้อน">ลาพักร้อน (Annual Leave)</option>
                                     <option value="ลาป่วย">ลาป่วย (Sick Leave)</option>
                                     <option value="ลากิจ">ลากิจ (Personal Leave)</option>
@@ -372,7 +349,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">เหตุผลการลา</label>
-                                <textarea id="leave-reason" rows="3" required placeholder="ระบุรายละเอียดเหตุผลการลา..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand"></textarea>
+                                <textarea id="leave-reason" rows="3" required placeholder="ระบุรายละเอียดเหตุผลการลา..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
                             </div>
                             <button type="submit" class="w-full py-2.5 rounded-xl bg-brand text-white font-semibold text-sm shadow-sm transition">
                                 ส่งคำขออนุมัติใบลา
@@ -380,9 +357,7 @@
                         </form>
                     </div>
 
-                    <!-- Leave Requests List & Approval Queue -->
                     <div class="lg:col-span-2 space-y-6">
-                        <!-- Manager Approval Box (Shown only if user has approve_leave permission) -->
                         <div id="manager-approval-box" class="hidden bg-amber-50/70 p-6 rounded-2xl border border-amber-200 shadow-sm">
                             <div class="flex items-center justify-between mb-4">
                                 <div>
@@ -391,12 +366,9 @@
                                 </div>
                                 <span id="pending-badge" class="px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-bold">0 รออนุมัติ</span>
                             </div>
-                            <div id="approval-queue-list" class="space-y-3">
-                                <!-- Populated by JS -->
-                            </div>
+                            <div id="approval-queue-list" class="space-y-3"></div>
                         </div>
 
-                        <!-- All / Personal Leave History -->
                         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                             <h3 class="text-lg font-bold text-slate-900 mb-4">ประวัติการขอลา</h3>
                             <div class="overflow-x-auto">
@@ -410,9 +382,7 @@
                                             <th class="py-3 px-3">สถานะ</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="leave-history-body" class="divide-y divide-slate-100 text-sm">
-                                        <!-- Populated by JS -->
-                                    </tbody>
+                                    <tbody id="leave-history-body" class="divide-y divide-slate-100 text-sm"></tbody>
                                 </table>
                             </div>
                         </div>
@@ -425,22 +395,19 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900">ระบบคำนวณเงินเดือน OT และรายการหัก</h1>
-                        <p class="text-sm text-slate-500">คำนวณรายได้ ล่วงเวลา (OT) และรายการหักตามเงื่อนไขที่ HR กำหนด</p>
+                        <p class="text-sm text-slate-500">คำนวณรายได้ ล่วงเวลา (OT) และรายการหัก พร้อมออกสลิปเงินเดือน</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <select id="payroll-month" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium">
-                            <option value="พฤศจิกายน 2569">รอบเดือน: พฤศจิกายน 2569</option>
-                            <option value="ตุลาคม 2569">รอบเดือน: ตุลาคม 2569</option>
-                        </select>
-                    </div>
+                    <select id="payroll-month" onchange="renderPayrollSection()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                        <option value="พฤศจิกายน 2569">รอบเดือน: พฤศจิกายน 2569</option>
+                        <option value="ตุลาคม 2569">รอบเดือน: ตุลาคม 2569</option>
+                    </select>
                 </div>
 
-                <!-- HR Payroll Calculator Form (Shown only if user has manage_payroll permission) -->
                 <div id="hr-payroll-editor" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
                     <div class="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 class="text-lg font-bold text-slate-900">เครื่องมือคำนวณเงินเดือนพนักงาน (สำหรับ HR)</h3>
-                            <p class="text-xs text-slate-500">เลือกพนักงาน กรอกชั่วโมง OT และกำหนดรายการบวก/หักเพิ่มเติมได้อิสระ</p>
+                            <p class="text-xs text-slate-500">เลือกพนักงาน กรอกชั่วโมง OT และรายการบวก/หักเพิ่มเติม</p>
                         </div>
                         <span class="px-3 py-1 rounded-lg bg-brand-light text-brand text-xs font-semibold">สูตรฐาน OT: เงินเดือน ÷ 30 ÷ 8 ชม.</span>
                     </div>
@@ -448,9 +415,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-xs font-medium text-slate-700 mb-1">เลือกพนักงาน</label>
-                            <select id="pay-emp-select" onchange="loadEmployeeBaseSalary()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                                <!-- Populated by JS -->
-                            </select>
+                            <select id="pay-emp-select" onchange="loadEmployeeBaseSalary()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></select>
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-700 mb-1">ฐานเงินเดือน (บาท)</label>
@@ -462,7 +427,6 @@
                         </div>
                     </div>
 
-                    <!-- OT Section -->
                     <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
                         <h4 class="text-sm font-bold text-slate-800 mb-3">คำนวณค่าล่วงเวลา (Overtime - OT)</h4>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -471,596 +435,409 @@
                                 <input type="number" id="pay-ot-15" min="0" step="0.5" value="0" oninput="recalculatePayrollPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">
                             </div>
                             <div>
-                                <label class="block text-xs text-slate-600 mb-1">OT 2.0 เท่า (ทำงานวันหยุด - ชม.)</label>
+                                <label class="block text-xs text-slate-600 mb-1">OT 2.0 เท่า (วันหยุด - ชม.)</label>
                                 <input type="number" id="pay-ot-20" min="0" step="0.5" value="0" oninput="recalculatePayrollPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">
                             </div>
                             <div>
-                                <label class="block text-xs text-slate-600 mb-1">OT 3.0 เท่า (ล่วงเวลาวันหยุด - ชม.)</label>
+                                <label class="block text-xs text-slate-600 mb-1">OT 3.0 เท่า (วันหยุดนักขัตฤกษ์ - ชม.)</label>
                                 <input type="number" id="pay-ot-30" min="0" step="0.5" value="0" oninput="recalculatePayrollPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">
                             </div>
                         </div>
                     </div>
 
-                    <!-- Dynamic Allowances & Deductions -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <!-- Custom Earnings -->
-                        <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/30 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-sm font-bold text-emerald-900">รายการเงินได้เพิ่มเติม (บวก)</h4>
-                                <button type="button" onclick="addCustomPayItem('earning')" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700">+ เพิ่มรายการ</button>
-                            </div>
-                            <div id="custom-earnings-list" class="space-y-2">
-                                <!-- Dynamic items -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/70 space-y-3">
+                            <h4 class="text-sm font-bold text-emerald-900">รายการบวกเพิ่ม / รายได้อื่น</h4>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" id="pay-bonus-label" value="เบี้ยขยัน / ค่าตำแหน่ง" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs">
+                                <input type="number" id="pay-bonus-amount" min="0" value="1000" oninput="recalculatePayrollPreview()" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs">
                             </div>
                         </div>
-
-                        <!-- Custom Deductions -->
-                        <div class="p-4 rounded-xl border border-rose-200 bg-rose-50/30 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-sm font-bold text-rose-900">รายการหักต่างๆ (ตาม HR ระบุ)</h4>
-                                <button type="button" onclick="addCustomPayItem('deduction')" class="text-xs px-2.5 py-1 rounded-lg bg-rose-600 text-white font-medium hover:bg-rose-700">+ เพิ่มรายการหัก</button>
-                            </div>
-                            <div id="custom-deductions-list" class="space-y-2">
-                                <!-- Dynamic items -->
+                        <div class="p-4 rounded-xl bg-rose-50/50 border border-rose-200/70 space-y-3">
+                            <h4 class="text-sm font-bold text-rose-900">รายการหัก (ประกันสังคม / มาสาย / อื่นๆ)</h4>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" id="pay-sso-amount" min="0" value="750" oninput="recalculatePayrollPreview()" placeholder="ประกันสังคม" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs">
+                                <input type="number" id="pay-other-deduct" min="0" value="0" oninput="recalculatePayrollPreview()" placeholder="หักอื่นๆ" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs">
                             </div>
                         </div>
                     </div>
 
-                    <!-- Live Summary & Save -->
-                    <div class="p-4 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div class="flex flex-wrap gap-6 text-sm">
-                            <div>
-                                <span class="text-slate-400 text-xs block">รวมรายได้ทั้งหมด</span>
-                                <span id="preview-total-earn" class="font-bold text-emerald-400 text-lg">0.00 ฿</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 text-xs block">รวมรายการหัก</span>
-                                <span id="preview-total-deduct" class="font-bold text-rose-400 text-lg">0.00 ฿</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 text-xs block">เงินเดือนสุทธิ (Net Pay)</span>
-                                <span id="preview-net-pay" class="font-bold text-white text-xl">0.00 ฿</span>
-                            </div>
+                    <div class="p-4 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1 text-xs">
+                            <div>รายได้รวม (ฐาน + OT + เงินเพิ่ม): <span id="prev-earnings" class="font-bold text-emerald-400">0 บาท</span></div>
+                            <div>ยอดหักรวม: <span id="prev-deductions" class="font-bold text-rose-400">0 บาท</span></div>
+                            <div class="text-base font-bold pt-1">เงินเดือนรับสุทธิ: <span id="prev-net" class="text-xl text-amber-300">0 บาท</span></div>
                         </div>
-                        <button onclick="savePayrollRecord()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand text-white font-semibold text-sm shadow-lg transition">
+                        <button type="button" onclick="savePayrollRecord()" class="px-6 py-3 rounded-xl bg-brand text-white font-semibold text-sm shadow-lg transition">
                             บันทึกและออกสลิปเงินเดือน
                         </button>
                     </div>
                 </div>
 
-                <!-- Payroll Records / Payslips Table -->
+                <!-- Payslip / Payroll List -->
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                    <h3 class="text-lg font-bold text-slate-900 mb-4">รายการสลิปเงินเดือน (e-Payslip)</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="border-b border-slate-200 text-xs text-slate-500">
-                                    <th class="py-3 px-3">รอบเดือน</th>
-                                    <th class="py-3 px-3">พนักงาน</th>
-                                    <th class="py-3 px-3">ฐานเงินเดือน</th>
-                                    <th class="py-3 px-3">ค่า OT + เงินเพิ่ม</th>
-                                    <th class="py-3 px-3">รายการหัก</th>
-                                    <th class="py-3 px-3">รับสุทธิ</th>
-                                    <th class="py-3 px-3 text-right">สลิป</th>
-                                </tr>
-                            </thead>
-                            <tbody id="payroll-table-body" class="divide-y divide-slate-100 text-sm">
-                                <!-- Populated by JS -->
-                            </tbody>
-                        </table>
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">รายการสลิปเงินเดือน</h3>
+                    <div id="payroll-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- Printable Payslip Box -->
+                <div id="printable-payslip" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+                        <div>
+                            <div class="text-xs text-slate-400">ใบแจ้งเงินเดือน (PAYSLIP)</div>
+                            <h3 id="slip-company-name" class="text-xl font-bold text-slate-900">Nexus HR-ERP</h3>
+                        </div>
+                        <button type="button" onclick="window.print()" class="no-print px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                            พิมพ์ / บันทึก PDF
+                        </button>
                     </div>
+                    <div id="slip-detail-content" class="text-sm text-slate-700">เลือกรายการสลิปเงินเดือนด้านบนเพื่อดูรายละเอียด</div>
                 </div>
             </section>
 
             <!-- 5. ANNOUNCEMENTS VIEW -->
             <section id="view-announcements" class="view-section hidden space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h1 class="text-2xl font-bold text-slate-900">ประกาศข่าวสารและนโยบายบริษัท</h1>
-                        <p class="text-sm text-slate-500">ช่องทางสื่อสารข้อมูลสำคัญถึงพนักงานทุกคนในองค์กร</p>
-                    </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">ประกาศข่าวสารและนโยบายบริษัท</h1>
+                    <p class="text-sm text-slate-500">อัปเดตข่าวสารสำคัญสำหรับพนักงานทุกคน</p>
                 </div>
 
-                <!-- Post New Announcement (Only if user has post_announcement permission) -->
-                <div id="create-announcement-box" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                    <h3 class="text-base font-bold text-slate-900 mb-3">สร้างประกาศใหม่</h3>
+                <div id="ann-creator-box" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="text-lg font-bold text-slate-900 mb-3">สร้างประกาศใหม่</h3>
                     <form id="announcement-form" class="space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div class="sm:col-span-2">
-                                <input type="text" id="ann-title" required placeholder="หัวข้อประกาศ เช่น แจ้งวันหยุดประจำปี / นโยบายการเบิกค่าเดินทาง"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand">
-                            </div>
-                            <div>
-                                <select id="ann-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                                    <option value="ประกาศทั่วไป">ประกาศทั่วไป</option>
-                                    <option value="สำคัญมาก">สำคัญมาก / ด่วน</option>
-                                    <option value="สวัสดิการ & HR">สวัสดิการ & HR</option>
-                                    <option value="กิจกรรมบริษัท">กิจกรรมบริษัท</option>
-                                </select>
-                            </div>
-                        </div>
-                        <textarea id="ann-content" rows="3" required placeholder="รายละเอียดเนื้อหาประกาศ..."
-                            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand"></textarea>
-                        <div class="flex justify-end">
-                            <button type="submit" class="px-5 py-2 rounded-xl bg-brand text-white text-sm font-semibold shadow-sm">
-                                เผยแพร่ประกาศ
-                            </button>
-                        </div>
+                        <input type="text" id="ann-title" required placeholder="หัวข้อประกาศ" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm">
+                        <textarea id="ann-content" rows="3" required placeholder="เนื้อหาประกาศ..." class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold">เผยแพร่ประกาศ</button>
                     </form>
                 </div>
 
-                <!-- Announcements Feed -->
-                <div id="announcements-feed" class="space-y-4">
-                    <!-- Populated by JS -->
-                </div>
+                <div id="announcements-full-list" class="space-y-4"></div>
             </section>
 
-            <!-- 6. USER & PERMISSION MANAGEMENT (RBAC) VIEW -->
-            <section id="view-users" class="view-section hidden space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h1 class="text-2xl font-bold text-slate-900">จัดการพนักงานและกำหนดสิทธิ์ (RBAC)</h1>
-                        <p class="text-sm text-slate-500">แอดมินสามารถเพิ่มพนักงานและกำหนดสิทธิ์การเข้าถึงแต่ละฟีเจอร์เป็นรายบุคคล</p>
-                    </div>
-                    <button onclick="openAddUserModal()" class="px-4 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold shadow-sm">
-                        + เพิ่มพนักงานใหม่
-                    </button>
-                </div>
-
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
-                                    <th class="py-3.5 px-4">พนักงาน / Username</th>
-                                    <th class="py-3.5 px-4">ตำแหน่ง / แผนก</th>
-                                    <th class="py-3.5 px-4">ฐานเงินเดือน</th>
-                                    <th class="py-3.5 px-4 text-center">อนุมัติใบลา</th>
-                                    <th class="py-3.5 px-4 text-center">คำนวณเงินเดือน</th>
-                                    <th class="py-3.5 px-4 text-center">โพสต์ประกาศ</th>
-                                    <th class="py-3.5 px-4 text-center">จัดการสิทธิ์</th>
-                                    <th class="py-3.5 px-4 text-center">ตั้งค่าแบรนด์</th>
-                                </tr>
-                            </thead>
-                            <tbody id="users-permission-table" class="divide-y divide-slate-100 text-sm">
-                                <!-- Populated by JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 7. WHITE-LABEL BRANDING CUSTOMIZATION VIEW -->
-            <section id="view-settings" class="view-section hidden space-y-6">
+            <!-- 6. EMPLOYEES & PERMISSIONS VIEW -->
+            <section id="view-employees" class="view-section hidden space-y-6">
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-900">ปรับแต่งระบบองค์กร (White-Label Branding)</h1>
-                    <p class="text-sm text-slate-500">ตั้งค่าชื่อบริษัท โลโก้ และธีมสีหลักของระบบให้ตรงกับอัตลักษณ์องค์กรของคุณ</p>
+                    <h1 class="text-2xl font-bold text-slate-900">จัดการพนักงานและสิทธิ์การใช้งาน</h1>
+                    <p class="text-sm text-slate-500">เพิ่มข้อมูลพนักงาน ตั้งฐานเงินเดือน และปรับสิทธิ์การใช้งานรายบุคคล</p>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                        <h3 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">ข้อมูลองค์กรและโลโก้</h3>
-                        
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">เพิ่มพนักงานใหม่</h3>
+                    <form id="new-employee-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <input type="text" id="emp-fullname" required placeholder="ชื่อ-นามสกุล" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input type="text" id="emp-username" required placeholder="Username (เช่น emp2)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input type="text" id="emp-position" required placeholder="ตำแหน่ง" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input type="number" id="emp-salary" required value="25000" placeholder="ฐานเงินเดือน" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white text-sm font-semibold">+ เพิ่มพนักงาน</button>
+                    </form>
+                </div>
+
+                <div id="employees-directory-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- 7. BRANDING & SETTINGS VIEW -->
+            <section id="view-branding" class="view-section hidden space-y-6">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">ตั้งค่าแบรนด์และธีมระบบ (White-Label)</h1>
+                    <p class="text-sm text-slate-500">ปรับแต่งชื่อองค์กร คำโปรย โลโก้ สีหลัก และพิกัดสำนักงาน</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อบริษัท / ชื่อระบบ (Company Name)</label>
-                            <input type="text" id="set-company-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand">
+                            <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อระบบ / ชื่อบริษัท</label>
+                            <input type="text" id="brand-name-input" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                         </div>
-
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">คำโปรย / สโลแกน (Subtitle)</label>
-                            <input type="text" id="set-company-slogan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ring-brand">
+                            <label class="block text-xs font-medium text-slate-700 mb-1">คำโปรย / สโลแกน</label>
+                            <input type="text" id="brand-slogan-input" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                         </div>
-
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">อัปโหลดโลโก้บริษัท (รูปภาพ PNG/JPG)</label>
-                            <input type="file" id="set-logo-file" accept="image/*" onchange="handleLogoUpload(event)"
-                                class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-light file:text-brand hover:file:opacity-80">
-                            <div class="mt-2 flex items-center gap-3">
-                                <button type="button" onclick="clearCustomLogo()" class="text-xs text-rose-600 hover:underline">ใช้โลโก้ตัวอักษรเริ่มต้น</button>
-                            </div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">สีหลักของระบบ</label>
+                            <input type="color" id="brand-color-input" class="w-16 h-10 rounded-lg cursor-pointer">
                         </div>
-
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-2">เลือกธีมสีหลักของระบบ (Primary Theme Color)</label>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <button type="button" onclick="selectPresetColor('#2563eb', '#1d4ed8', '#eff6ff')" class="w-9 h-9 rounded-full bg-blue-600 ring-2 ring-offset-2 ring-blue-600"></button>
-                                <button type="button" onclick="selectPresetColor('#059669', '#047857', '#ecfdf5')" class="w-9 h-9 rounded-full bg-emerald-600"></button>
-                                <button type="button" onclick="selectPresetColor('#7c3aed', '#6d28d9', '#f5f3ff')" class="w-9 h-9 rounded-full bg-violet-600"></button>
-                                <button type="button" onclick="selectPresetColor('#e11d48', '#be123c', '#fff1f2')" class="w-9 h-9 rounded-full bg-rose-600"></button>
-                                <button type="button" onclick="selectPresetColor('#d97706', '#b45309', '#fffbeb')" class="w-9 h-9 rounded-full bg-amber-600"></button>
-                                <button type="button" onclick="selectPresetColor('#0f172a', '#1e293b', '#f1f5f9')" class="w-9 h-9 rounded-full bg-slate-900"></button>
-                                <div class="flex items-center gap-2 ml-2">
-                                    <input type="color" id="set-custom-color" onchange="selectCustomColorPicker(this.value)" class="w-9 h-9 rounded cursor-pointer border-0">
-                                    <span class="text-xs text-slate-500">เลือกสีอิสระ</span>
-                                </div>
-                            </div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">อัปโหลดโลโก้</label>
+                            <input type="file" id="brand-logo-input" accept="image/*" onchange="handleLogoFile(event)" class="text-xs">
                         </div>
-
-                        <div class="pt-2 border-t border-slate-100">
-                            <h4 class="text-xs font-bold text-slate-700 mb-2">พิกัด GPS สำนักงานใหญ่ (สำหรับคำนวณระยะลงเวลา)</h4>
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-[11px] text-slate-500">ละติจูด (Latitude)</label>
-                                    <input type="number" step="any" id="set-office-lat" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] text-slate-500">ลองจิจูด (Longitude)</label>
-                                    <input type="number" step="any" id="set-office-lng" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
-                                </div>
-                            </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">ละติจูดสำนักงาน (Office Lat)</label>
+                            <input type="number" step="any" id="office-lat-input" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                         </div>
-
-                        <div class="flex gap-3 pt-2">
-                            <button onclick="saveBrandingSettings()" class="flex-1 py-2.5 rounded-xl bg-brand text-white font-semibold text-sm shadow-sm">
-                                บันทึกการตั้งค่าแบรนด์
-                            </button>
-                            <button onclick="resetAllDemoData()" class="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium">
-                                รีเซ็ตข้อมูลเริ่มต้น
-                            </button>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">ลองจิจูดสำนักงาน (Office Lng)</label>
+                            <input type="number" step="any" id="office-lng-input" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                         </div>
                     </div>
-
-                    <!-- Live Preview Card -->
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                        <div>
-                            <h3 class="text-lg font-bold text-slate-900 mb-1">ตัวอย่างการแสดงผล (Live Preview)</h3>
-                            <p class="text-xs text-slate-500 mb-6">รูปแบบหน้าตาที่จะแสดงให้พนักงานทุกคนในบริษัทเห็น</p>
-
-                            <div class="p-6 rounded-2xl border border-slate-200 bg-slate-50 space-y-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-12 h-12 rounded-xl bg-brand flex items-center justify-center text-white font-bold text-xl overflow-hidden shadow">
-                                        <span class="brand-logo-text">HR</span>
-                                        <img class="brand-logo-img hidden w-full h-full object-cover" src="" alt="Logo">
-                                    </div>
-                                    <div>
-                                        <div class="brand-company-name font-bold text-lg text-slate-900">Nexus HR-ERP</div>
-                                        <div class="brand-company-slogan text-xs text-slate-500">Cloud Workspace</div>
-                                    </div>
-                                </div>
-                                <div class="p-3 rounded-xl bg-brand-light border border-brand/20">
-                                    <div class="text-xs font-bold text-brand">ตัวอย่างแถบแจ้งเตือนธีมสีองค์กร</div>
-                                    <div class="text-[11px] text-slate-600 mt-0.5">ปุ่มกด เมนู และป้ายสถานะจะเปลี่ยนสีตามที่คุณเลือกทันที</div>
-                                </div>
-                                <button type="button" class="w-full py-2 rounded-xl bg-brand text-white text-xs font-semibold">
-                                    ตัวอย่างปุ่มกดหลัก (Primary Button)
-                                </button>
-                            </div>
-                        </div>
-                        <p class="text-[11px] text-slate-400 mt-4">* ระบบรองรับการนำไปใช้งานแบบ Multi-tenant สามารถเปลี่ยนแบรนด์ให้ลูกค้าแต่ละบริษัทได้ทันที</p>
-                    </div>
+                    <button type="button" onclick="saveBrandingSettings()" class="px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold">
+                        บันทึกการตั้งค่าแบรนด์
+                    </button>
                 </div>
             </section>
 
         </main>
     </div>
 
-    <!-- ==================== MODAL: PAYSLIP ==================== -->
-    <div id="payslip-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-            <div id="printable-payslip" class="p-6 space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-200 pb-4">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-lg bg-brand flex items-center justify-center text-white font-bold overflow-hidden">
-                            <span class="brand-logo-text">HR</span>
-                            <img class="brand-logo-img hidden w-full h-full object-cover" src="" alt="Logo">
-                        </div>
-                        <div>
-                            <h3 class="brand-company-name font-bold text-slate-900">Nexus HR-ERP</h3>
-                            <p class="text-xs text-slate-500">ใบแจ้งเงินเดือน (e-Payslip)</p>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <div id="slip-month" class="text-sm font-bold text-brand">พฤศจิกายน 2569</div>
-                        <div class="text-[11px] text-slate-400">เอกสารอิเล็กทรอนิกส์</div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl">
-                    <div><span class="text-slate-400">ชื่อพนักงาน:</span> <span id="slip-emp-name" class="font-bold text-slate-800"></span></div>
-                    <div><span class="text-slate-400">ตำแหน่ง:</span> <span id="slip-emp-pos" class="font-medium text-slate-700"></span></div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-4 text-xs">
-                    <div class="space-y-1.5">
-                        <div class="font-bold text-emerald-700 border-b border-emerald-100 pb-1">รายการรับ (Earnings)</div>
-                        <div id="slip-earnings-list" class="space-y-1"></div>
-                    </div>
-                    <div class="space-y-1.5">
-                        <div class="font-bold text-rose-700 border-b border-rose-100 pb-1">รายการหัก (Deductions)</div>
-                        <div id="slip-deductions-list" class="space-y-1"></div>
-                    </div>
-                </div>
-
-                <div class="p-3 rounded-xl bg-slate-900 text-white flex items-center justify-between">
-                    <span class="text-xs font-medium">เงินได้สุทธิ (Net Income)</span>
-                    <span id="slip-net-pay" class="text-lg font-bold text-emerald-400">0.00 บาท</span>
-                </div>
-            </div>
-            <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-2 no-print">
-                <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">พิมพ์ / บันทึก PDF</button>
-                <button onclick="closePayslipModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-medium">ปิดหน้าต่าง</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL: ADD USER ==================== -->
-    <div id="add-user-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <h3 class="text-lg font-bold text-slate-900">เพิ่มพนักงานใหม่เข้าสู่ระบบ</h3>
-            <form id="add-user-form" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อ-นามสกุล</label>
-                    <input type="text" id="new-user-name" required placeholder="เช่น นภา รักงาน" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">Username (สำหรับ Login)</label>
-                        <input type="text" id="new-user-username" required placeholder="เช่น emp2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">รหัสผ่าน</label>
-                        <input type="text" id="new-user-password" required value="1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">ตำแหน่ง / แผนก</label>
-                        <input type="text" id="new-user-pos" required placeholder="เช่น Developer / IT" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">ฐานเงินเดือน (บาท)</label>
-                        <input type="number" id="new-user-salary" required value="25000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                    </div>
-                </div>
-                <div class="flex justify-end gap-2 pt-3">
-                    <button type="button" onclick="closeAddUserModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-medium">ยกเลิก</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">บันทึกพนักงาน</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <script>
-        // ==================== INITIAL DEFAULT DATA ====================
-        const DEFAULT_STATE = {
-            branding: {
-                companyName: 'Nexus HR-ERP',
-                slogan: 'ระบบบริหารทรัพยากรบุคคลและเงินเดือนอัจฉริยะ',
-                logoBase64: '',
-                primaryColor: '#2563eb',
-                primaryHover: '#1d4ed8',
-                primaryLight: '#eff6ff',
-                officeLat: 16.4419, // ขอนแก่น
-                officeLng: 102.8360
-            },
-            users: [
-                {
-                    id: 'u1',
-                    username: 'admin',
-                    password: '123',
-                    fullName: 'สมชาย ใจดี (HR Admin)',
-                    position: 'HR Manager / Admin',
-                    baseSalary: 45000,
-                    leaveQuotas: { annual: 6, sick: 30, personal: 3 },
-                    permissions: {
-                        approve_leave: true,
-                        manage_payroll: true,
-                        post_announcement: true,
-                        manage_users: true,
-                        manage_branding: true
-                    }
-                },
-                {
-                    id: 'u2',
-                    username: 'manager',
-                    password: '123',
-                    fullName: 'วิภาดา มั่นคง (หัวหน้างาน)',
-                    position: 'Team Lead / IT Operations',
-                    baseSalary: 38000,
-                    leaveQuotas: { annual: 6, sick: 30, personal: 3 },
-                    permissions: {
-                        approve_leave: true,
-                        manage_payroll: false,
-                        post_announcement: true,
-                        manage_users: false,
-                        manage_branding: false
-                    }
-                },
-                {
-                    id: 'u3',
-                    username: 'emp1',
-                    password: '123',
-                    fullName: 'กิตติพงษ์ ขยันยิ่ง (พนักงาน)',
-                    position: 'IT Support Specialist',
-                    baseSalary: 22000,
-                    leaveQuotas: { annual: 5, sick: 29, personal: 3 },
-                    permissions: {
-                        approve_leave: false,
-                        manage_payroll: false,
-                        post_announcement: false,
-                        manage_users: false,
-                        manage_branding: false
-                    }
-                }
-            ],
-            attendances: [
-                {
-                    id: 'att1',
-                    userId: 'u3',
-                    userName: 'กิตติพงษ์ ขยันยิ่ง (พนักงาน)',
-                    date: '28/11/2569',
-                    inTime: '08:27:15',
-                    inGps: '16.4419, 102.8360 (ในพื้นที่สำนักงาน)',
-                    outTime: '17:35:40',
-                    outGps: '16.4420, 102.8361 (ในพื้นที่สำนักงาน)',
-                    note: 'เข้าปฏิบัติงานปกติ'
-                }
-            ],
-            leaves: [
-                {
-                    id: 'lv1',
-                    userId: 'u3',
-                    userName: 'กิตติพงษ์ ขยันยิ่ง (พนักงาน)',
-                    type: 'ลาพักร้อน',
-                    startDate: '2026-12-04',
-                    endDate: '2026-12-05',
-                    days: 2,
-                    reason: 'เดินทางกลับต่างจังหวัดกับครอบครัว',
-                    status: 'PENDING',
-                    approverNote: ''
-                },
-                {
-                    id: 'lv2',
-                    userId: 'u3',
-                    userName: 'กิตติพงษ์ ขยันยิ่ง (พนักงาน)',
-                    type: 'ลาป่วย',
-                    startDate: '2026-11-10',
-                    endDate: '2026-11-10',
-                    days: 1,
-                    reason: 'มีไข้และปวดศีรษะ',
-                    status: 'APPROVED',
-                    approverNote: 'อนุมัติ พักผ่อนให้หายไวๆ'
-                }
-            ],
-            payrolls: [
-                {
-                    id: 'pay1',
-                    month: 'ตุลาคม 2569',
-                    userId: 'u3',
-                    userName: 'กิตติพงษ์ ขยันยิ่ง (พนักงาน)',
-                    position: 'IT Support Specialist',
-                    baseSalary: 22000,
-                    earnings: [
-                        { label: 'เงินเดือนพื้นฐาน', amount: 22000 },
-                        { label: 'ค่าล่วงเวลา OT (10 ชม.)', amount: 1375 },
-                        { label: 'เบี้ยขยันประจำเดือน', amount: 1000 }
-                    ],
-                    deductions: [
-                        { label: 'ประกันสังคม (5%)', amount: 750 },
-                        { label: 'หักมาสาย 1 ครั้ง', amount: 150 }
-                    ],
-                    totalEarnings: 24375,
-                    totalDeductions: 900,
-                    netPay: 23475
-                }
-            ],
-            announcements: [
-                {
-                    id: 'ann1',
-                    title: 'แจ้งวันหยุดพิเศษประจำเดือนธันวาคม 2569',
-                    category: 'ประกาศทั่วไป',
-                    content: 'บริษัทขอแจ้งวันหยุดทำการในวันที่ 5 ธันวาคม และวันที่ 10 ธันวาคม 2569 เพื่อให้พนักงานได้พักผ่อน สำหรับทีม Support ที่เข้าเวรสามารถเบิกค่า OT 2.0 เท่าได้ตามระเบียบบริษัท',
-                    author: 'สมชาย ใจดี (HR Admin)',
-                    date: '28 พ.ย. 2569'
-                },
-                {
-                    id: 'ann2',
-                    title: 'อัปเดตการใช้ระบบลงเวลา GPS ใหม่',
-                    category: 'สำคัญมาก',
-                    content: 'ตั้งแต่วันที่ 1 ของเดือนหน้า ขอให้พนักงานทุกคนกดลงเวลาเข้า-ออกงานผ่านระบบ HR-ERP พร้อมเปิดอนุญาตการเข้าถึงตำแหน่ง GPS ทั้งตอนเข้างานและเลิกงาน',
-                    author: 'วิภาดา มั่นคง (หัวหน้างาน)',
-                    date: '25 พ.ย. 2569'
-                }
-            ]
+        const SUPABASE_URL = 'https://irxzpxawmnfwaevweapb.supabase.co';
+        const SUPABASE_ANON_KEY = 'วาง_ANON_KEY_ตรงนี้';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const BRAND_STORAGE_KEY = 'hr_erp_brand_cfg_v1';
+        const DEFAULT_BRANDING = {
+            companyName: 'Nexus HR-ERP',
+            slogan: 'ระบบบริหารทรัพยากรบุคคลและเงินเดือนอัจฉริยะ',
+            logoBase64: '',
+            primaryColor: '#2563eb',
+            officeLat: 16.4419,
+            officeLng: 102.8360
         };
 
-        // ==================== STATE MANAGEMENT ====================
-        let appState = JSON.parse(localStorage.getItem('hr_erp_state_v1')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const DEFAULT_EMPLOYEES = [
+            {
+                id: 'u_admin', username: 'admin', password: '123',
+                fullName: 'สมชาย ใจดี', position: 'HR Director', roleLabel: 'Admin / HR',
+                avatar: 'สช', baseSalary: 55000,
+                leaveQuotas: { annual: 6, sick: 30, personal: 3 },
+                permissions: { view_all_attendance: true, approve_leave: true, manage_payroll: true, manage_employees: true, manage_branding: true }
+            },
+            {
+                id: 'u_mgr', username: 'manager', password: '123',
+                fullName: 'วิภาดา มั่นคง', position: 'Operations Manager', roleLabel: 'หัวหน้างาน',
+                avatar: 'วภ', baseSalary: 42000,
+                leaveQuotas: { annual: 6, sick: 30, personal: 3 },
+                permissions: { view_all_attendance: true, approve_leave: true, manage_payroll: false, manage_employees: false, manage_branding: false }
+            },
+            {
+                id: 'u_emp1', username: 'emp1', password: '123',
+                fullName: 'กิตติพงษ์ ขยันยิ่ง', position: 'IT Support Specialist', roleLabel: 'พนักงานทั่วไป',
+                avatar: 'กต', baseSalary: 24000,
+                leaveQuotas: { annual: 6, sick: 30, personal: 3 },
+                permissions: { view_all_attendance: false, approve_leave: false, manage_payroll: false, manage_employees: false, manage_branding: false }
+            }
+        ];
+
+        let state = {
+            branding: loadBranding(),
+            users: [],
+            attendances: [],
+            leaves: [],
+            payrolls: [],
+            announcements: []
+        };
         let currentUser = null;
+        let currentView = 'dashboard';
         let currentGPS = null;
-        let activeView = 'dashboard';
+        let tempLogoBase64 = state.branding.logoBase64 || '';
 
-        function saveState() {
-            localStorage.setItem('hr_erp_state_v1', JSON.stringify(appState));
+        function loadBranding() {
+            const raw = localStorage.getItem(BRAND_STORAGE_KEY);
+            return raw ? { ...DEFAULT_BRANDING, ...JSON.parse(raw) } : { ...DEFAULT_BRANDING };
         }
 
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgColor = type === 'success' ? 'bg-slate-900 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white');
-            toast.className = `${bgColor} px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-0`;
-            toast.innerHTML = `<span>${message}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
+        function showToast(msg, type = 'info') {
+            const wrap = document.getElementById('toast-container');
+            const color = type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-800';
+            const el = document.createElement('div');
+            el.className = `${color} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg`;
+            el.textContent = msg;
+            wrap.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
         }
 
-        // ==================== WHITE-LABEL BRANDING ====================
         function applyBranding() {
-            const b = appState.branding;
+            const b = state.branding;
             document.documentElement.style.setProperty('--primary-color', b.primaryColor);
-            document.documentElement.style.setProperty('--primary-hover', b.primaryHover);
-            document.documentElement.style.setProperty('--primary-light', b.primaryLight);
-
-            document.title = `${b.companyName} | ระบบบริหารทรัพยากรบุคคล`;
-            document.getElementById('login-company-name').textContent = b.companyName;
-            document.getElementById('login-company-slogan').textContent = b.slogan;
+            document.documentElement.style.setProperty('--primary-hover', b.primaryColor);
+            document.documentElement.style.setProperty('--primary-light', b.primaryColor + '18');
 
             document.querySelectorAll('.brand-company-name').forEach(el => el.textContent = b.companyName);
             document.querySelectorAll('.brand-company-slogan').forEach(el => el.textContent = b.slogan);
+            document.getElementById('login-company-name').textContent = b.companyName;
+            document.getElementById('login-company-slogan').textContent = b.slogan;
+            document.getElementById('slip-company-name').textContent = b.companyName;
 
-            const initials = b.companyName.substring(0, 2).toUpperCase();
-            document.getElementById('login-logo-text').textContent = initials;
+            const initials = (b.companyName || 'HR').substring(0, 2).toUpperCase();
             document.querySelectorAll('.brand-logo-text').forEach(el => el.textContent = initials);
+            document.getElementById('login-logo-text').textContent = initials;
 
+            document.querySelectorAll('.brand-logo-img').forEach(img => {
+                if (b.logoBase64) {
+                    img.src = b.logoBase64;
+                    img.classList.remove('hidden');
+                } else {
+                    img.classList.add('hidden');
+                }
+            });
             const loginImg = document.getElementById('login-logo-img');
             const loginTxt = document.getElementById('login-logo-text');
             if (b.logoBase64) {
                 loginImg.src = b.logoBase64;
                 loginImg.classList.remove('hidden');
                 loginTxt.classList.add('hidden');
-                document.querySelectorAll('.brand-logo-img').forEach(img => { img.src = b.logoBase64; img.classList.remove('hidden'); });
-                document.querySelectorAll('.brand-logo-text').forEach(txt => txt.classList.add('hidden'));
             } else {
                 loginImg.classList.add('hidden');
                 loginTxt.classList.remove('hidden');
-                document.querySelectorAll('.brand-logo-img').forEach(img => img.classList.add('hidden'));
-                document.querySelectorAll('.brand-logo-text').forEach(txt => txt.classList.remove('hidden'));
             }
         }
 
-        // ==================== AUTHENTICATION & NAVIGATION ====================
+        function mapEmployeeRow(r) {
+            return {
+                id: r.id,
+                username: r.username || r.id,
+                password: r.password || '123',
+                fullName: r.full_name,
+                position: r.position,
+                roleLabel: r.role || 'พนักงาน',
+                avatar: (r.full_name || 'HR').substring(0, 2),
+                baseSalary: Number(r.base_salary) || 20000,
+                leaveQuotas: {
+                    annual: Number(r.quota_annual ?? 6),
+                    sick: Number(r.quota_sick ?? 30),
+                    personal: Number(r.quota_personal ?? 3)
+                },
+                permissions: {
+                    view_all_attendance: r.role === 'HR / แอดมิน' || r.role === 'หัวหน้างาน' || r.id === 'u_admin' || r.id === 'u_mgr',
+                    approve_leave: r.role === 'HR / แอดมิน' || r.role === 'หัวหน้างาน' || r.id === 'u_admin' || r.id === 'u_mgr',
+                    manage_payroll: r.role === 'HR / แอดมิน' || r.id === 'u_admin',
+                    manage_employees: r.role === 'HR / แอดมิน' || r.id === 'u_admin',
+                    manage_branding: r.role === 'HR / แอดมิน' || r.id === 'u_admin'
+                }
+            };
+        }
+
+        async function ensureSeedData() {
+            const { data, error } = await sb.from('employees').select('id').limit(1);
+            if (error) throw error;
+            if (!data || data.length === 0) {
+                await sb.from('employees').insert(DEFAULT_EMPLOYEES.map(u => ({
+                    id: u.id,
+                    full_name: u.fullName,
+                    position: u.position,
+                    role: u.roleLabel,
+                    base_salary: u.baseSalary,
+                    quota_annual: u.leaveQuotas.annual,
+                    quota_sick: u.leaveQuotas.sick,
+                    quota_personal: u.leaveQuotas.personal
+                })));
+                await sb.from('announcements').insert([{
+                    id: 'ann_1',
+                    title: 'ยินดีต้อนรับสู่ HR-ERP Cloud Platform',
+                    content: 'เชื่อมต่อฐานข้อมูล Supabase สำเร็จ สามารถลงเวลา GPS ยื่นใบลา และออกสลิปเงินเดือนได้จริง',
+                    author: 'สมชาย ใจดี (Admin / HR)',
+                    post_date: new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' })
+                }]);
+            }
+        }
+
+        async function refreshFromSupabase() {
+            const loginBadge = document.getElementById('db-badge-login');
+            const sideStatus = document.getElementById('db-status-sidebar');
+            try {
+                await ensureSeedData();
+                const [empRes, attRes, lvRes, payRes, annRes] = await Promise.all([
+                    sb.from('employees').select('*').order('id'),
+                    sb.from('attendances').select('*').order('created_at', { ascending: false }),
+                    sb.from('leaves').select('*').order('created_at', { ascending: false }),
+                    sb.from('payrolls').select('*').order('created_at', { ascending: false }),
+                    sb.from('announcements').select('*').order('created_at', { ascending: false })
+                ]);
+                if (empRes.error) throw empRes.error;
+
+                const dbUsers = (empRes.data || []).map(mapEmployeeRow);
+                state.users = dbUsers.map(u => {
+                    const preset = DEFAULT_EMPLOYEES.find(d => d.id === u.id);
+                    return preset ? { ...u, username: preset.username, password: preset.password, permissions: preset.permissions } : u;
+                });
+
+                state.attendances = (attRes.data || []).map(a => ({
+                    id: a.id,
+                    userId: a.emp_id,
+                    userName: a.emp_name,
+                    date: a.work_date,
+                    inTime: a.in_time,
+                    inGps: a.in_gps,
+                    outTime: a.out_time,
+                    outGps: a.out_gps,
+                    note: a.note
+                }));
+
+                state.leaves = (lvRes.data || []).map(l => ({
+                    id: l.id,
+                    userId: l.emp_id,
+                    userName: l.emp_name,
+                    type: l.leave_type,
+                    startDate: l.start_date,
+                    endDate: l.end_date,
+                    days: Number(l.days) || 1,
+                    reason: l.reason,
+                    status: l.status,
+                    approverNote: l.note
+                }));
+
+                state.payrolls = (payRes.data || []).map(p => ({
+                    id: p.id,
+                    userId: p.emp_id,
+                    userName: p.emp_name,
+                    month: p.pay_month,
+                    baseSalary: Number(p.base_salary) || 0,
+                    totalEarnings: Number(p.total_earnings) || 0,
+                    totalDeductions: Number(p.total_deductions) || 0,
+                    netPay: Number(p.net_pay) || 0
+                }));
+
+                state.announcements = (annRes.data || []).map(n => ({
+                    id: n.id,
+                    title: n.title,
+                    content: n.content,
+                    author: n.author,
+                    date: n.post_date
+                }));
+
+                if (loginBadge) {
+                    loginBadge.textContent = 'เชื่อมต่อ Supabase สำเร็จ ✓';
+                    loginBadge.className = 'mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700';
+                }
+                if (sideStatus) sideStatus.textContent = 'Supabase Connected ✓';
+
+                if (currentUser) {
+                    currentUser = state.users.find(u => u.id === currentUser.id) || state.users[0];
+                    renderApp();
+                }
+            } catch (err) {
+                console.error(err);
+                if (!state.users.length) state.users = [...DEFAULT_EMPLOYEES];
+                if (loginBadge) {
+                    loginBadge.textContent = 'ตรวจ Anon Key หรือตาราง Supabase';
+                    loginBadge.className = 'mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700';
+                }
+                if (sideStatus) sideStatus.textContent = 'Supabase Offline Mode';
+            }
+        }
+
+        function startSession(user) {
+            currentUser = user;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-layout').classList.remove('hidden');
+            renderApp();
+            switchView('dashboard');
+            showToast(`เข้าสู่ระบบในฐานะ ${user.fullName}`, 'success');
+        }
+
         document.getElementById('login-form').addEventListener('submit', function(e) {
             e.preventDefault();
             const u = document.getElementById('login-username').value.trim();
             const p = document.getElementById('login-password').value.trim();
-            const found = appState.users.find(user => user.username === u && user.password === p);
-            if (found) {
-                loginSuccess(found);
-            } else {
-                showToast('ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง', 'error');
-            }
+            const found = state.users.find(x => x.username === u && x.password === p);
+            if (!found) return showToast('ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง (ลอง admin / 123)', 'error');
+            startSession(found);
         });
 
         function quickLogin(username) {
-            const found = appState.users.find(u => u.username === username);
-            if (found) {
-                loginSuccess(found);
-            }
-        }
-
-        function loginSuccess(user) {
-            currentUser = user;
-            document.getElementById('login-screen').classList.add('hidden');
-            document.getElementById('app-layout').classList.remove('hidden');
-            
-            document.getElementById('user-fullname').textContent = user.fullName;
-            document.getElementById('user-role-badge').textContent = user.position;
-            document.getElementById('user-avatar').textContent = user.fullName.substring(0, 2);
-            document.getElementById('dash-welcome-name').textContent = user.fullName;
-
-            // Update role switcher dropdown
-            const switcher = document.getElementById('role-switcher');
-            switcher.innerHTML = appState.users.map(u => 
-                `<option value="${u.username}" ${u.id === user.id ? 'selected' : ''}>${u.fullName}</option>`
-            ).join('');
-
-            renderNavigation();
-            switchView('dashboard');
-            fetchCurrentGPS();
-            showToast(`เข้าสู่ระบบในชื่อ ${user.fullName}`);
+            const found = state.users.find(x => x.username === username) || DEFAULT_EMPLOYEES.find(x => x.username === username);
+            if (!found) return;
+            document.getElementById('role-switcher').value = found.username;
+            startSession(found);
         }
 
         function logout() {
@@ -1070,750 +847,476 @@
         }
 
         function toggleMobileSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebar-overlay');
-            sidebar.classList.toggle('-translate-x-full');
-            overlay.classList.toggle('hidden');
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
         }
 
-        function renderNavigation() {
-            const p = currentUser.permissions;
-            const menuItems = [
-                { id: 'dashboard', label: 'ภาพรวมระบบ (Dashboard)', show: true },
-                { id: 'attendance', label: 'ลงเวลาเข้า-ออก (GPS)', show: true },
-                { id: 'leaves', label: p.approve_leave ? 'ลางาน & อนุมัติใบลา' : 'ยื่นขอใบลา', show: true },
-                { id: 'payroll', label: p.manage_payroll ? 'คำนวณเงินเดือน & OT' : 'สลิปเงินเดือน (e-Payslip)', show: true },
-                { id: 'announcements', label: 'ประกาศข่าวสารบริษัท', show: true },
-                { id: 'users', label: 'จัดการพนักงาน & สิทธิ์', show: p.manage_users },
-                { id: 'settings', label: 'ตั้งค่าแบรนด์ & ธีมสี', show: p.manage_branding }
-            ];
-
-            const nav = document.getElementById('sidebar-nav');
-            nav.innerHTML = menuItems.filter(item => item.show).map(item => `
-                <button onclick="switchView('${item.id}')" data-nav="${item.id}"
-                    class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-between text-slate-600 hover:bg-slate-100">
-                    <span>${item.label}</span>
-                </button>
-            `).join('');
-        }
-
-        function switchView(viewId) {
-            activeView = viewId;
-            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
-            const target = document.getElementById(`view-${viewId}`);
+        function switchView(viewName) {
+            currentView = viewName;
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById('view-' + viewName);
             if (target) target.classList.remove('hidden');
 
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                if (btn.dataset.nav === viewId) {
-                    btn.classList.add('bg-brand-light', 'text-brand', 'font-semibold');
-                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
-                } else {
-                    btn.classList.remove('bg-brand-light', 'text-brand', 'font-semibold');
-                    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
-                }
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.className = 'nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition';
             });
-
-            // Close mobile sidebar if open
-            document.getElementById('sidebar').classList.add('-translate-x-full');
-            document.getElementById('sidebar-overlay').classList.add('hidden');
-
-            // Refresh view data
-            if (viewId === 'dashboard') renderDashboard();
-            if (viewId === 'attendance') renderAttendanceView();
-            if (viewId === 'leaves') renderLeavesView();
-            if (viewId === 'payroll') renderPayrollView();
-            if (viewId === 'announcements') renderAnnouncementsView();
-            if (viewId === 'users') renderUsersView();
-            if (viewId === 'settings') renderSettingsView();
-        }
-
-        // ==================== LIVE CLOCK ====================
-        function updateClocks() {
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString('th-TH', { hour12: false });
-            const dateStr = now.toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            
-            const lc = document.getElementById('live-clock');
-            const ld = document.getElementById('live-date');
-            const ac = document.getElementById('att-clock');
-            const ad = document.getElementById('att-date');
-            if (lc) lc.textContent = timeStr;
-            if (ld) ld.textContent = dateStr;
-            if (ac) ac.textContent = timeStr;
-            if (ad) ad.textContent = dateStr;
-        }
-        setInterval(updateClocks, 1000);
-        updateClocks();
-
-        // ==================== 1. DASHBOARD RENDER ====================
-        function renderDashboard() {
-            const todayStr = new Date().toLocaleDateString('th-TH');
-            const todayAtt = appState.attendances.find(a => a.userId === currentUser.id && a.date === todayStr);
-            
-            const statAtt = document.getElementById('stat-attendance');
-            const statAttSub = document.getElementById('stat-attendance-sub');
-            if (todayAtt) {
-                statAtt.textContent = todayAtt.outTime ? 'ลงเวลาออกงานแล้ว' : `เข้างาน ${todayAtt.inTime}`;
-                statAttSub.textContent = todayAtt.outTime ? `เข้า ${todayAtt.inTime} - ออก ${todayAtt.outTime}` : todayAtt.inGps;
-            } else {
-                statAtt.textContent = 'ยังไม่ลงเวลาเข้า';
-                statAttSub.textContent = 'กรุณากดลงเวลาพร้อมพิกัด GPS';
+            const activeNav = document.querySelector(`.nav-item[data-view="${viewName}"]`);
+            if (activeNav) {
+                activeNav.className = 'nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-brand-light text-brand transition';
             }
 
-            // Fresh user object
-            const freshUser = appState.users.find(u => u.id === currentUser.id);
-            document.getElementById('stat-leave-quota').textContent = `${freshUser.leaveQuotas.annual} วัน`;
+            if (viewName === 'attendance') fetchCurrentGPS();
+            if (viewName === 'payroll') renderPayrollSection();
+            if (viewName === 'employees') renderEmployeesSection();
+            if (viewName === 'branding') loadBrandingForm();
 
-            const pendingCount = appState.leaves.filter(l => l.status === 'PENDING').length;
-            document.getElementById('stat-pending-leaves').textContent = `${pendingCount} รายการ`;
-            document.getElementById('stat-total-emp').textContent = `${appState.users.length} คน`;
-
-            // Latest 2 announcements
-            const dashAnn = document.getElementById('dash-announcements-list');
-            dashAnn.innerHTML = appState.announcements.slice(0, 2).map(ann => `
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                        <span class="text-xs font-bold text-slate-800">${ann.title}</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-brand-light text-brand font-medium shrink-0">${ann.category}</span>
-                    </div>
-                    <p class="text-xs text-slate-600 line-clamp-2">${ann.content}</p>
-                    <div class="text-[10px] text-slate-400 mt-1.5">โดย ${ann.author} • ${ann.date}</div>
-                </div>
-            `).join('');
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.add('hidden');
         }
 
-        // ==================== 2. GPS TIME ATTENDANCE ====================
-        function calculateDistanceKm(lat1, lon1, lat2, lon2) {
-            const R = 6371;
+        function renderSidebarNav() {
+            const perms = currentUser.permissions;
+            const menus = [
+                { id: 'dashboard', label: 'ภาพรวมระบบ', show: true },
+                { id: 'attendance', label: 'ลงเวลา GPS', show: true },
+                { id: 'leaves', label: 'ลางาน / อนุมัติใบลา', show: true },
+                { id: 'payroll', label: 'เงินเดือน / OT / สลิป', show: true },
+                { id: 'announcements', label: 'ประกาศบริษัท', show: true },
+                { id: 'employees', label: 'จัดการพนักงาน', show: perms.manage_employees },
+                { id: 'branding', label: 'ตั้งค่าแบรนด์', show: perms.manage_branding }
+            ];
+            document.getElementById('sidebar-nav').innerHTML = menus.filter(m => m.show).map(m =>
+                `<button type="button" data-view="${m.id}" onclick="switchView('${m.id}')" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">${m.label}</button>`
+            ).join('');
+        }
+
+        function renderApp() {
+            applyBranding();
+            renderSidebarNav();
+            document.getElementById('user-avatar').textContent = currentUser.avatar;
+            document.getElementById('user-fullname').textContent = currentUser.fullName;
+            document.getElementById('user-role-badge').textContent = `${currentUser.roleLabel} • ${currentUser.position}`;
+            document.getElementById('dash-welcome-name').textContent = currentUser.fullName;
+
+            const todayStr = new Date().toLocaleDateString('th-TH');
+            const todayAtt = state.attendances.find(a => a.userId === currentUser.id && a.date === todayStr);
+            document.getElementById('stat-attendance').textContent = todayAtt
+                ? (todayAtt.outTime ? `ออกงานแล้ว (${todayAtt.outTime})` : `เข้างานแล้ว (${todayAtt.inTime})`)
+                : 'ยังไม่ลงเวลาเข้า';
+            document.getElementById('stat-leave-quota').textContent = `${currentUser.leaveQuotas.annual} วัน`;
+            document.getElementById('stat-pending-leaves').textContent = `${state.leaves.filter(l => l.status === 'PENDING').length} รายการ`;
+            document.getElementById('stat-total-emp').textContent = `${state.users.length} คน`;
+
+            document.getElementById('quota-annual').textContent = `${currentUser.leaveQuotas.annual} วัน`;
+            document.getElementById('quota-sick').textContent = `${currentUser.leaveQuotas.sick} วัน`;
+            document.getElementById('quota-personal').textContent = `${currentUser.leaveQuotas.personal} วัน`;
+
+            renderAnnouncements();
+            renderAttendanceTable();
+            renderLeavesSection();
+        }
+
+        function calcDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
             const dLat = (lat2 - lat1) * Math.PI / 180;
             const dLon = (lon2 - lon1) * Math.PI / 180;
-            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                      Math.sin(dLon/2) * Math.sin(dLon/2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-            return R * c;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
         }
 
-        function updateGPSDisplay(lat, lng, isSimulated = false) {
-            const distKm = calculateDistanceKm(lat, lng, appState.branding.officeLat, appState.branding.officeLng);
-            const distMeters = Math.round(distKm * 1000);
-            const inArea = distMeters <= 500;
-            
-            currentGPS = {
-                lat: lat.toFixed(5),
-                lng: lng.toFixed(5),
-                label: `${lat.toFixed(5)}, ${lng.toFixed(5)} (${inArea ? 'ในพื้นที่สำนักงาน' : `นอกพื้นที่ ${distKm.toFixed(1)} กม.`})`
-            };
+        function updateGPSUI(lat, lng, label) {
+            const dist = calcDistance(lat, lng, Number(state.branding.officeLat), Number(state.branding.officeLng));
+            const inside = dist <= 500;
+            currentGPS = `${lat.toFixed(5)}, ${lng.toFixed(5)} (${inside ? 'ในพื้นที่สำนักงาน' : 'นอกพื้นที่'})`;
+            document.getElementById('gps-dot').className = `w-2.5 h-2.5 rounded-full ${inside ? 'bg-emerald-500' : 'bg-amber-500'}`;
+            document.getElementById('gps-coords').textContent = `พิกัด: ${lat.toFixed(5)}, ${lng.toFixed(5)} ${label}`;
+            document.getElementById('gps-distance').textContent = `ระยะห่างจากสำนักงาน: ${dist} เมตร (${inside ? 'ในรัศมี 500ม.' : 'นอกรัศมี 500ม.'})`;
+        }
 
-            document.getElementById('gps-dot').className = `w-2.5 h-2.5 rounded-full ${inArea ? 'bg-emerald-500' : 'bg-amber-500'}`;
-            document.getElementById('gps-coords').textContent = `Lat: ${currentGPS.lat}, Lng: ${currentGPS.lng} ${isSimulated ? '[จำลอง]' : ''}`;
-            document.getElementById('gps-distance').textContent = `ระยะห่างจากสำนักงาน: ${distMeters < 1000 ? distMeters + ' เมตร' : distKm.toFixed(2) + ' กม.'} (${inArea ? 'อยู่ในรัศมีที่กำหนด' : 'ปฏิบัติงานนอกสถานที่'})`;
+        function simulateOfficeGPS() {
+            updateGPSUI(Number(state.branding.officeLat), Number(state.branding.officeLng), '[จำลอง]');
         }
 
         function fetchCurrentGPS() {
-            document.getElementById('gps-coords').textContent = 'กำลังจับสัญญาณดาวเทียม GPS...';
             if ('geolocation' in navigator) {
                 navigator.geolocation.getCurrentPosition(
-                    (pos) => updateGPSDisplay(pos.coords.latitude, pos.coords.longitude, false),
-                    (err) => {
-                        // Fallback if browser blocks location
-                        simulateOfficeGPS(true);
-                    },
-                    { enableHighAccuracy: true, timeout: 5000 }
+                    pos => updateGPSUI(pos.coords.latitude, pos.coords.longitude, '[GPS จริง]'),
+                    () => simulateOfficeGPS()
                 );
             } else {
-                simulateOfficeGPS(true);
+                simulateOfficeGPS();
             }
         }
 
-        function simulateOfficeGPS(silent = false) {
-            const lat = Number(appState.branding.officeLat) + (Math.random() * 0.0004 - 0.0002);
-            const lng = Number(appState.branding.officeLng) + (Math.random() * 0.0004 - 0.0002);
-            updateGPSDisplay(lat, lng, true);
-            if (!silent) showToast('จำลองพิกัด GPS ณ สำนักงานใหญ่เรียบร้อย');
-        }
-
-        function recordAttendance(type) {
-            if (!currentGPS) {
-                simulateOfficeGPS(true);
-            }
+        async function recordAttendance(type) {
+            if (!currentGPS) simulateOfficeGPS();
             const now = new Date();
             const dateStr = now.toLocaleDateString('th-TH');
             const timeStr = now.toLocaleTimeString('th-TH', { hour12: false });
             const note = document.getElementById('att-note').value.trim() || '-';
-
-            let existing = appState.attendances.find(a => a.userId === currentUser.id && a.date === dateStr);
+            const existing = state.attendances.find(a => a.userId === currentUser.id && a.date === dateStr);
 
             if (type === 'IN') {
-                if (existing) {
-                    showToast('คุณได้ลงเวลาเข้างานของวันนี้ไปแล้ว', 'warning');
-                    return;
-                }
-                appState.attendances.unshift({
+                if (existing) return showToast('วันนี้คุณกดเข้างานไปแล้ว', 'error');
+                const { error } = await sb.from('attendances').insert({
                     id: 'att_' + Date.now(),
-                    userId: currentUser.id,
-                    userName: currentUser.fullName,
-                    date: dateStr,
-                    inTime: timeStr,
-                    inGps: currentGPS.label,
-                    outTime: null,
-                    outGps: null,
-                    note: note
+                    emp_id: currentUser.id,
+                    emp_name: currentUser.fullName,
+                    work_date: dateStr,
+                    in_time: timeStr,
+                    in_gps: currentGPS,
+                    out_time: null,
+                    out_gps: null,
+                    note
                 });
-                showToast(`บันทึกเวลาเข้างาน (${timeStr}) พร้อมพิกัด GPS สำเร็จ`);
-            } else if (type === 'OUT') {
-                if (!existing) {
-                    showToast('ไม่พบข้อมูลเข้างานวันนี้ กรุณากดลงเวลาเข้างานก่อน', 'error');
-                    return;
-                }
-                existing.outTime = timeStr;
-                existing.outGps = currentGPS.label;
-                if (note !== '-') existing.note = note;
-                showToast(`บันทึกเวลาออกงาน (${timeStr}) พร้อมพิกัด GPS สำเร็จ`);
+                if (error) return showToast('บันทึกไม่สำเร็จ: ' + error.message, 'error');
+                showToast('บันทึกเวลาเข้างานลง Supabase แล้ว', 'success');
+            } else {
+                if (!existing) return showToast('กรุณากดเข้างานก่อน', 'error');
+                const { error } = await sb.from('attendances').update({
+                    out_time: timeStr,
+                    out_gps: currentGPS
+                }).eq('id', existing.id);
+                if (error) return showToast('บันทึกไม่สำเร็จ: ' + error.message, 'error');
+                showToast('บันทึกเวลาออกงานลง Supabase แล้ว', 'success');
             }
-
             document.getElementById('att-note').value = '';
-            saveState();
-            renderAttendanceView();
+            await refreshFromSupabase();
         }
 
-        function renderAttendanceView() {
-            const isAdminOrMgr = currentUser.permissions.approve_leave || currentUser.permissions.manage_users;
-            document.getElementById('att-scope-label').textContent = isAdminOrMgr ? 'แสดงพนักงานทั้งหมด' : 'แสดงรายการของคุณ';
-            
-            const list = isAdminOrMgr 
-                ? appState.attendances 
-                : appState.attendances.filter(a => a.userId === currentUser.id);
-
-            const tbody = document.getElementById('attendance-table-body');
-            tbody.innerHTML = list.map(a => `
-                <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-3 font-medium text-slate-800">${a.userName}</td>
-                    <td class="py-3 px-3 text-slate-600">${a.date}</td>
-                    <td class="py-3 px-3">
-                        <div class="font-semibold text-emerald-600">${a.inTime}</div>
-                        <div class="text-[11px] text-slate-400">${a.inGps}</div>
-                    </td>
-                    <td class="py-3 px-3">
-                        ${a.outTime 
-                            ? `<div class="font-semibold text-rose-600">${a.outTime}</div><div class="text-[11px] text-slate-400">${a.outGps}</div>` 
-                            : `<span class="text-xs text-amber-500 font-medium">กำลังปฏิบัติงาน...</span>`}
-                    </td>
-                    <td class="py-3 px-3 text-xs text-slate-500">${a.note}</td>
+        function renderAttendanceTable() {
+            const canAll = currentUser.permissions.view_all_attendance;
+            document.getElementById('att-scope-label').textContent = canAll ? 'แสดงข้อมูลทั้งหมดในระบบ' : 'แสดงรายการของคุณ';
+            const rows = canAll ? state.attendances : state.attendances.filter(a => a.userId === currentUser.id);
+            document.getElementById('attendance-table-body').innerHTML = rows.map(r => `
+                <tr>
+                    <td class="py-3 px-3 font-medium text-slate-800">${r.userName}</td>
+                    <td class="py-3 px-3 text-slate-600">${r.date}</td>
+                    <td class="py-3 px-3 text-emerald-700 text-xs">${r.inTime || '-'}<br><span class="text-slate-400">${r.inGps || ''}</span></td>
+                    <td class="py-3 px-3 text-rose-700 text-xs">${r.outTime ? `${r.outTime}<br><span class="text-slate-400">${r.outGps || ''}</span>` : '-'}</td>
+                    <td class="py-3 px-3 text-slate-500 text-xs">${r.note || '-'}</td>
                 </tr>
-            `).join('');
+            `).join('') || '<tr><td colspan="5" class="py-6 text-center text-slate-400">ยังไม่มีประวัติลงเวลา</td></tr>';
         }
 
-        // ==================== 3. LEAVE REQUEST & APPROVAL ====================
-        document.getElementById('leave-form').addEventListener('submit', function(e) {
+        document.getElementById('leave-form').addEventListener('submit', async function(e) {
             e.preventDefault();
-            const type = document.getElementById('leave-type').value;
-            const startDate = document.getElementById('leave-start').value;
-            const endDate = document.getElementById('leave-end').value;
-            const days = parseFloat(document.getElementById('leave-days').value);
-            const reason = document.getElementById('leave-reason').value.trim();
-
-            appState.leaves.unshift({
+            const { error } = await sb.from('leaves').insert({
                 id: 'lv_' + Date.now(),
-                userId: currentUser.id,
-                userName: currentUser.fullName,
-                type,
-                startDate,
-                endDate,
-                days,
-                reason,
+                emp_id: currentUser.id,
+                emp_name: currentUser.fullName,
+                leave_type: document.getElementById('leave-type').value,
+                start_date: document.getElementById('leave-start').value,
+                end_date: document.getElementById('leave-end').value,
+                days: parseFloat(document.getElementById('leave-days').value),
+                reason: document.getElementById('leave-reason').value.trim(),
                 status: 'PENDING',
-                approverNote: ''
+                note: ''
             });
-
-            saveState();
+            if (error) return showToast('ส่งใบลาไม่สำเร็จ: ' + error.message, 'error');
             this.reset();
             document.getElementById('leave-days').value = 1;
-            renderLeavesView();
-            showToast('ส่งคำขอใบลาเรียบร้อยแล้ว รอหัวหน้างานอนุมัติ');
+            showToast('ส่งใบลาลงฐานข้อมูลเรียบร้อยแล้ว', 'success');
+            await refreshFromSupabase();
         });
 
-        function handleLeaveDecision(leaveId, decision) {
-            const leave = appState.leaves.find(l => l.id === leaveId);
-            if (!leave) return;
+        async function decideLeave(id, status) {
+            const lv = state.leaves.find(x => x.id === id);
+            if (!lv) return;
+            const note = prompt(status === 'APPROVED' ? 'หมายเหตุอนุมัติ:' : 'เหตุผลที่ไม่อนุมัติ:', status === 'APPROVED' ? 'อนุมัติ' : 'ไม่อนุมัติ');
+            if (note === null) return;
 
-            const note = prompt(decision === 'APPROVED' ? 'ระบุหมายเหตุการอนุมัติ (ถ้ามี):' : 'ระบุเหตุผลที่ไม่อนุมัติ:', decision === 'APPROVED' ? 'อนุมัติตามเสนอ' : '');
-            if (note === null) return; // Cancelled prompt
+            await sb.from('leaves').update({ status, note }).eq('id', id);
 
-            leave.status = decision;
-            leave.approverNote = note || (decision === 'APPROVED' ? 'อนุมัติ' : 'ไม่อนุมัติ');
-
-            // Deduct quota if approved
-            if (decision === 'APPROVED') {
-                const emp = appState.users.find(u => u.id === leave.userId);
-                if (emp) {
-                    if (leave.type === 'ลาพักร้อน') emp.leaveQuotas.annual = Math.max(0, emp.leaveQuotas.annual - leave.days);
-                    if (leave.type === 'ลาป่วย') emp.leaveQuotas.sick = Math.max(0, emp.leaveQuotas.sick - leave.days);
-                    if (leave.type === 'ลากิจ') emp.leaveQuotas.personal = Math.max(0, emp.leaveQuotas.personal - leave.days);
+            if (status === 'APPROVED') {
+                const targetEmp = state.users.find(u => u.id === lv.userId);
+                if (targetEmp) {
+                    const days = Number(lv.days) || 0;
+                    const updates = {};
+                    if (lv.type === 'ลาพักร้อน') updates.quota_annual = Math.max(0, targetEmp.leaveQuotas.annual - days);
+                    if (lv.type === 'ลาป่วย') updates.quota_sick = Math.max(0, targetEmp.leaveQuotas.sick - days);
+                    if (lv.type === 'ลากิจ') updates.quota_personal = Math.max(0, targetEmp.leaveQuotas.personal - days);
+                    if (Object.keys(updates).length) {
+                        await sb.from('employees').update(updates).eq('id', targetEmp.id);
+                    }
                 }
             }
-
-            saveState();
-            renderLeavesView();
-            showToast(decision === 'APPROVED' ? 'อนุมัติใบลาเรียบร้อยแล้ว' : 'ปฏิเสธคำขอใบลาแล้ว');
+            showToast(status === 'APPROVED' ? 'อนุมัติใบลาแล้ว' : 'ปฏิเสธใบลาแล้ว', 'success');
+            await refreshFromSupabase();
         }
 
-        function renderLeavesView() {
-            const freshUser = appState.users.find(u => u.id === currentUser.id);
-            document.getElementById('quota-annual').textContent = `${freshUser.leaveQuotas.annual} / 6 วัน`;
-            document.getElementById('quota-sick').textContent = `${freshUser.leaveQuotas.sick} / 30 วัน`;
-            document.getElementById('quota-personal').textContent = `${freshUser.leaveQuotas.personal} / 3 วัน`;
-
-            // Manager Approval Queue
+        function renderLeavesSection() {
             const canApprove = currentUser.permissions.approve_leave;
-            const approvalBox = document.getElementById('manager-approval-box');
+            const box = document.getElementById('manager-approval-box');
             if (canApprove) {
-                approvalBox.classList.remove('hidden');
-                const pendingList = appState.leaves.filter(l => l.status === 'PENDING');
-                document.getElementById('pending-badge').textContent = `${pendingList.length} รออนุมัติ`;
-
-                const queueContainer = document.getElementById('approval-queue-list');
-                if (pendingList.length === 0) {
-                    queueContainer.innerHTML = `<div class="text-xs text-amber-800/70 py-3 text-center bg-white/60 rounded-xl">ไม่มีรายการใบลารออนุมัติในขณะนี้</div>`;
-                } else {
-                    queueContainer.innerHTML = pendingList.map(l => `
-                        <div class="bg-white p-4 rounded-xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="font-bold text-sm text-slate-900">${l.userName}</span>
-                                    <span class="text-xs px-2 py-0.5 rounded-md bg-brand-light text-brand font-semibold">${l.type} (${l.days} วัน)</span>
-                                </div>
-                                <div class="text-xs text-slate-500 mt-1">วันที่: ${l.startDate} ถึง ${l.endDate}</div>
-                                <div class="text-xs text-slate-700 mt-1">เหตุผล: "${l.reason}"</div>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button onclick="handleLeaveDecision('${l.id}', 'APPROVED')" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
-                                    ✓ อนุมัติ
-                                </button>
-                                <button onclick="handleLeaveDecision('${l.id}', 'REJECTED')" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">
-                                    ✕ ไม่อนุมัติ
-                                </button>
-                            </div>
+                box.classList.remove('hidden');
+                const pending = state.leaves.filter(l => l.status === 'PENDING');
+                document.getElementById('pending-badge').textContent = `${pending.length} รออนุมัติ`;
+                document.getElementById('approval-queue-list').innerHTML = pending.length ? pending.map(l => `
+                    <div class="p-4 rounded-xl bg-white border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-slate-900">${l.userName} • ${l.type} (${l.days} วัน)</div>
+                            <div class="text-xs text-slate-500">${l.startDate} ถึง ${l.endDate} — เหตุผล: ${l.reason}</div>
                         </div>
-                    `).join('');
-                }
+                        <div class="flex gap-2">
+                            <button type="button" onclick="decideLeave('${l.id}', 'APPROVED')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">อนุมัติ</button>
+                            <button type="button" onclick="decideLeave('${l.id}', 'REJECTED')" class="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">ไม่อนุมัติ</button>
+                        </div>
+                    </div>
+                `).join('') : '<p class="text-xs text-amber-800">ไม่มีใบลารออนุมัติ</p>';
             } else {
-                approvalBox.classList.add('hidden');
+                box.classList.add('hidden');
             }
 
-            // History Table
-            const visibleLeaves = canApprove 
-                ? appState.leaves 
-                : appState.leaves.filter(l => l.userId === currentUser.id);
-
-            const tbody = document.getElementById('leave-history-body');
-            tbody.innerHTML = visibleLeaves.map(l => {
-                let badge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">รออนุมัติ</span>`;
-                if (l.status === 'APPROVED') badge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">อนุมัติแล้ว</span>`;
-                if (l.status === 'REJECTED') badge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">ไม่อนุมัติ</span>`;
-
+            const rows = canApprove ? state.leaves : state.leaves.filter(l => l.userId === currentUser.id);
+            document.getElementById('leave-history-body').innerHTML = rows.map(l => {
+                const badge = l.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700'
+                    : l.status === 'REJECTED' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700';
+                const text = l.status === 'APPROVED' ? 'อนุมัติแล้ว' : l.status === 'REJECTED' ? 'ไม่อนุมัติ' : 'รออนุมัติ';
                 return `
-                    <tr class="hover:bg-slate-50/80">
+                    <tr>
                         <td class="py-3 px-3 font-medium text-slate-800">${l.userName}</td>
-                        <td class="py-3 px-3 text-slate-700 font-medium">${l.type}</td>
-                        <td class="py-3 px-3 text-xs text-slate-600">${l.startDate} - ${l.endDate} <span class="font-bold">(${l.days} วัน)</span></td>
-                        <td class="py-3 px-3 text-xs text-slate-500">
-                            <div>${l.reason}</div>
-                            ${l.approverNote ? `<div class="text-[11px] text-brand mt-0.5">หมายเหตุหัวหน้า: ${l.approverNote}</div>` : ''}
-                        </td>
-                        <td class="py-3 px-3">${badge}</td>
+                        <td class="py-3 px-3 text-slate-700">${l.type}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600">${l.startDate} ถึง ${l.endDate} (${l.days} วัน)</td>
+                        <td class="py-3 px-3 text-xs text-slate-500">${l.reason}${l.approverNote ? `<br><span class="text-brand">หมายเหตุ: ${l.approverNote}</span>` : ''}</td>
+                        <td class="py-3 px-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badge}">${text}</span></td>
                     </tr>
                 `;
-            }).join('');
+            }).join('') || '<tr><td colspan="5" class="py-6 text-center text-slate-400">ยังไม่มีประวัติการขอลา</td></tr>';
         }
 
-        // ==================== 4. PAYROLL & OT CALCULATION ====================
-        let customEarnings = [{ label: 'เบี้ยขยัน / ค่าครองชีพ', amount: 1000 }];
-        let customDeductions = [{ label: 'ประกันสังคม (5%)', amount: 750 }];
-
-        function renderPayrollView() {
-            const canManage = currentUser.permissions.manage_payroll;
+        function renderPayrollSection() {
             const editor = document.getElementById('hr-payroll-editor');
-
-            if (canManage) {
+            if (currentUser.permissions.manage_payroll) {
                 editor.classList.remove('hidden');
-                const select = document.getElementById('pay-emp-select');
-                select.innerHTML = appState.users.map(u => `<option value="${u.id}">${u.fullName} (${u.position})</option>`).join('');
+                const sel = document.getElementById('pay-emp-select');
+                const prev = sel.value || state.users[0]?.id;
+                sel.innerHTML = state.users.map(u => `<option value="${u.id}" ${u.id === prev ? 'selected' : ''}>${u.fullName} (${u.position})</option>`).join('');
                 loadEmployeeBaseSalary();
-                renderCustomPayItems();
             } else {
                 editor.classList.add('hidden');
             }
 
-            // Render Payslips Table
-            const visibleSlips = canManage 
-                ? appState.payrolls 
-                : appState.payrolls.filter(p => p.userId === currentUser.id);
+            const list = currentUser.permissions.manage_payroll
+                ? state.payrolls
+                : state.payrolls.filter(p => p.userId === currentUser.id);
 
-            const tbody = document.getElementById('payroll-table-body');
-            tbody.innerHTML = visibleSlips.map(p => {
-                const extraEarn = p.totalEarnings - p.baseSalary;
-                return `
-                    <tr class="hover:bg-slate-50/80">
-                        <td class="py-3 px-3 font-medium text-slate-800">${p.month}</td>
-                        <td class="py-3 px-3 text-slate-700">${p.userName}</td>
-                        <td class="py-3 px-3 text-slate-600">${p.baseSalary.toLocaleString()} ฿</td>
-                        <td class="py-3 px-3 text-emerald-600 font-medium">+${extraEarn.toLocaleString()} ฿</td>
-                        <td class="py-3 px-3 text-rose-600 font-medium">-${p.totalDeductions.toLocaleString()} ฿</td>
-                        <td class="py-3 px-3 font-bold text-slate-900">${p.netPay.toLocaleString()} ฿</td>
-                        <td class="py-3 px-3 text-right">
-                            <button onclick="openPayslipModal('${p.id}')" class="px-3 py-1.5 rounded-lg bg-brand-light text-brand hover:opacity-80 text-xs font-semibold">
-                                ดูสลิป
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+            document.getElementById('payroll-cards-list').innerHTML = list.map(p => `
+                <div onclick="selectPayslip('${p.id}')" class="cursor-pointer p-4 rounded-xl border border-slate-200 hover:border-brand bg-slate-50/60 transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="font-bold text-slate-900">${p.userName}</div>
+                            <div class="text-xs text-slate-500">รอบเดือน: ${p.month}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-slate-400">รับสุทธิ</div>
+                            <div class="text-lg font-bold text-emerald-700">${Number(p.netPay).toLocaleString()} บาท</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-slate-200/70 flex justify-between text-xs text-slate-500">
+                        <span>รายได้รวม: ${Number(p.totalEarnings).toLocaleString()}</span>
+                        <span>หักรวม: ${Number(p.totalDeductions).toLocaleString()}</span>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-sm text-slate-400">ยังไม่มีสลิปเงินเดือน</p>';
         }
 
         function loadEmployeeBaseSalary() {
-            const empId = document.getElementById('pay-emp-select').value;
-            const emp = appState.users.find(u => u.id === empId);
-            if (emp) {
-                document.getElementById('pay-base-salary').value = emp.baseSalary;
-                recalculatePayrollPreview();
-            }
-        }
-
-        function addCustomPayItem(type) {
-            if (type === 'earning') {
-                customEarnings.push({ label: 'ค่าเบี้ยเลี้ยง / โบนัส', amount: 500 });
-            } else {
-                customDeductions.push({ label: 'หักมาสาย / ขาดงาน', amount: 200 });
-            }
-            renderCustomPayItems();
+            const emp = state.users.find(u => u.id === document.getElementById('pay-emp-select').value) || state.users[0];
+            if (!emp) return;
+            document.getElementById('pay-base-salary').value = emp.baseSalary;
             recalculatePayrollPreview();
         }
 
-        function removeCustomPayItem(type, index) {
-            if (type === 'earning') customEarnings.splice(index, 1);
-            else customDeductions.splice(index, 1);
-            renderCustomPayItems();
-            recalculatePayrollPreview();
-        }
+        function calculatePayrollMath() {
+            const base = Number(document.getElementById('pay-base-salary').value) || 0;
+            const hourly = base / 30 / 8;
+            const ot15 = Number(document.getElementById('pay-ot-15').value) || 0;
+            const ot20 = Number(document.getElementById('pay-ot-20').value) || 0;
+            const ot30 = Number(document.getElementById('pay-ot-30').value) || 0;
+            const otPay = Math.round(hourly * (ot15 * 1.5 + ot20 * 2.0 + ot30 * 3.0));
+            const bonus = Number(document.getElementById('pay-bonus-amount').value) || 0;
+            const sso = Number(document.getElementById('pay-sso-amount').value) || 0;
+            const otherDeduct = Number(document.getElementById('pay-other-deduct').value) || 0;
 
-        function updateCustomPayItem(type, index, field, value) {
-            const arr = type === 'earning' ? customEarnings : customDeductions;
-            arr[index][field] = field === 'amount' ? (parseFloat(value) || 0) : value;
-            recalculatePayrollPreview();
-        }
-
-        function renderCustomPayItems() {
-            document.getElementById('custom-earnings-list').innerHTML = customEarnings.map((item, idx) => `
-                <div class="flex items-center gap-2">
-                    <input type="text" value="${item.label}" oninput="updateCustomPayItem('earning', ${idx}, 'label', this.value)"
-                        class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
-                    <input type="number" value="${item.amount}" oninput="updateCustomPayItem('earning', ${idx}, 'amount', this.value)"
-                        class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-right">
-                    <button type="button" onclick="removeCustomPayItem('earning', ${idx})" class="text-rose-500 hover:text-rose-700 px-1 text-xs">✕</button>
-                </div>
-            `).join('');
-
-            document.getElementById('custom-deductions-list').innerHTML = customDeductions.map((item, idx) => `
-                <div class="flex items-center gap-2">
-                    <input type="text" value="${item.label}" oninput="updateCustomPayItem('deduction', ${idx}, 'label', this.value)"
-                        class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
-                    <input type="number" value="${item.amount}" oninput="updateCustomPayItem('deduction', ${idx}, 'amount', this.value)"
-                        class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-right">
-                    <button type="button" onclick="removeCustomPayItem('deduction', ${idx})" class="text-rose-500 hover:text-rose-700 px-1 text-xs">✕</button>
-                </div>
-            `).join('');
+            const totalEarnings = base + otPay + bonus;
+            const totalDeductions = sso + otherDeduct;
+            const netPay = totalEarnings - totalDeductions;
+            return { base, hourly, otPay, bonus, totalEarnings, totalDeductions, netPay };
         }
 
         function recalculatePayrollPreview() {
-            const base = parseFloat(document.getElementById('pay-base-salary').value) || 0;
-            const hourly = base / 30 / 8;
-            document.getElementById('pay-hourly-rate').value = hourly.toFixed(2) + ' บาท/ชม.';
-
-            const ot15 = (parseFloat(document.getElementById('pay-ot-15').value) || 0) * hourly * 1.5;
-            const ot20 = (parseFloat(document.getElementById('pay-ot-20').value) || 0) * hourly * 2.0;
-            const ot30 = (parseFloat(document.getElementById('pay-ot-30').value) || 0) * hourly * 3.0;
-            const totalOt = Math.round(ot15 + ot20 + ot30);
-
-            const extraEarn = customEarnings.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-            const totalDeduct = customDeductions.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-
-            const totalEarn = base + totalOt + extraEarn;
-            const netPay = totalEarn - totalDeduct;
-
-            document.getElementById('preview-total-earn').textContent = totalEarn.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + ' ฿';
-            document.getElementById('preview-total-deduct').textContent = totalDeduct.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + ' ฿';
-            document.getElementById('preview-net-pay').textContent = netPay.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + ' ฿';
+            const m = calculatePayrollMath();
+            document.getElementById('pay-hourly-rate').value = `${m.hourly.toFixed(2)} บาท/ชม.`;
+            document.getElementById('prev-earnings').textContent = `${m.totalEarnings.toLocaleString()} บาท`;
+            document.getElementById('prev-deductions').textContent = `${m.totalDeductions.toLocaleString()} บาท`;
+            document.getElementById('prev-net').textContent = `${m.netPay.toLocaleString()} บาท`;
         }
 
-        function savePayrollRecord() {
-            const empId = document.getElementById('pay-emp-select').value;
-            const emp = appState.users.find(u => u.id === empId);
+        async function savePayrollRecord() {
+            const emp = state.users.find(u => u.id === document.getElementById('pay-emp-select').value);
+            if (!emp) return;
+            const m = calculatePayrollMath();
             const month = document.getElementById('payroll-month').value;
-            const base = parseFloat(document.getElementById('pay-base-salary').value) || 0;
-            const hourly = base / 30 / 8;
 
-            const h15 = parseFloat(document.getElementById('pay-ot-15').value) || 0;
-            const h20 = parseFloat(document.getElementById('pay-ot-20').value) || 0;
-            const h30 = parseFloat(document.getElementById('pay-ot-30').value) || 0;
-            const totalOtHours = h15 + h20 + h30;
-            const totalOtAmount = Math.round((h15 * hourly * 1.5) + (h20 * hourly * 2.0) + (h30 * hourly * 3.0));
-
-            const earningsList = [{ label: 'เงินเดือนพื้นฐาน', amount: base }];
-            if (totalOtAmount > 0) {
-                earningsList.push({ label: `ค่าล่วงเวลา OT (${totalOtHours} ชม.)`, amount: totalOtAmount });
-            }
-            customEarnings.forEach(item => {
-                if (item.amount > 0) earningsList.push({ ...item });
-            });
-
-            const deductionsList = customDeductions.filter(item => item.amount > 0).map(item => ({ ...item }));
-
-            const totalEarnings = earningsList.reduce((s, i) => s + i.amount, 0);
-            const totalDeductions = deductionsList.reduce((s, i) => s + i.amount, 0);
-            const netPay = totalEarnings - totalDeductions;
-
-            appState.payrolls.unshift({
+            const { error } = await sb.from('payrolls').insert({
                 id: 'pay_' + Date.now(),
-                month,
-                userId: emp.id,
-                userName: emp.fullName,
-                position: emp.position,
-                baseSalary: base,
-                earnings: earningsList,
-                deductions: deductionsList,
-                totalEarnings,
-                totalDeductions,
-                netPay
+                emp_id: emp.id,
+                emp_name: emp.fullName,
+                pay_month: month,
+                base_salary: m.base,
+                total_earnings: m.totalEarnings,
+                total_deductions: m.totalDeductions,
+                net_pay: m.netPay
             });
-
-            saveState();
-            renderPayrollView();
-            showToast(`บันทึกและออกสลิปเงินเดือนให้ ${emp.fullName} เรียบร้อย`);
+            if (error) return showToast('บันทึกสลิปไม่สำเร็จ: ' + error.message, 'error');
+            showToast(`ออกสลิปเงินเดือนให้ ${emp.fullName} เรียบร้อย`, 'success');
+            await refreshFromSupabase();
+            selectPayslip(state.payrolls[0]?.id);
         }
 
-        function openPayslipModal(payId) {
-            const slip = appState.payrolls.find(p => p.id === payId);
-            if (!slip) return;
-
-            document.getElementById('slip-month').textContent = slip.month;
-            document.getElementById('slip-emp-name').textContent = slip.userName;
-            document.getElementById('slip-emp-pos').textContent = slip.position;
-
-            document.getElementById('slip-earnings-list').innerHTML = slip.earnings.map(e => `
-                <div class="flex justify-between"><span>${e.label}</span><span class="font-medium">${e.amount.toLocaleString()}</span></div>
-            `).join('');
-
-            document.getElementById('slip-deductions-list').innerHTML = slip.deductions.length 
-                ? slip.deductions.map(d => `<div class="flex justify-between"><span>${d.label}</span><span class="font-medium">${d.amount.toLocaleString()}</span></div>`).join('')
-                : `<div class="text-slate-400">ไม่มีรายการหัก</div>`;
-
-            document.getElementById('slip-net-pay').textContent = slip.netPay.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + ' บาท';
-
-            const modal = document.getElementById('payslip-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+        function selectPayslip(id) {
+            const p = state.payrolls.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('slip-detail-content').innerHTML = `
+                <div class="grid grid-cols-2 gap-4 text-xs mb-4">
+                    <div><span class="text-slate-400">พนักงาน:</span> <strong class="text-slate-900">${p.userName}</strong></div>
+                    <div><span class="text-slate-400">งวดเดือน:</span> <strong class="text-slate-900">${p.month}</strong></div>
+                </div>
+                <div class="border-t border-b border-slate-200 py-3 space-y-2 text-xs">
+                    <div class="flex justify-between"><span>ฐานเงินเดือน</span><span>${Number(p.baseSalary).toLocaleString()} บาท</span></div>
+                    <div class="flex justify-between"><span>รายได้รวม (รวม OT / เงินเพิ่ม)</span><span class="text-emerald-700 font-semibold">${Number(p.totalEarnings).toLocaleString()} บาท</span></div>
+                    <div class="flex justify-between"><span>รายการหักรวม</span><span class="text-rose-700 font-semibold">-${Number(p.totalDeductions).toLocaleString()} บาท</span></div>
+                </div>
+                <div class="flex justify-between items-center pt-3">
+                    <span class="font-bold text-slate-900">เงินเดือนรับสุทธิ</span>
+                    <span class="text-xl font-bold text-brand">${Number(p.netPay).toLocaleString()} บาท</span>
+                </div>
+            `;
         }
 
-        function closePayslipModal() {
-            const modal = document.getElementById('payslip-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        // ==================== 5. ANNOUNCEMENTS ====================
-        document.getElementById('announcement-form').addEventListener('submit', function(e) {
+        document.getElementById('announcement-form').addEventListener('submit', async function(e) {
             e.preventDefault();
-            const title = document.getElementById('ann-title').value.trim();
-            const category = document.getElementById('ann-category').value;
-            const content = document.getElementById('ann-content').value.trim();
-            const date = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
-
-            appState.announcements.unshift({
+            const { error } = await sb.from('announcements').insert({
                 id: 'ann_' + Date.now(),
-                title,
-                category,
-                content,
-                author: currentUser.fullName,
-                date
+                title: document.getElementById('ann-title').value.trim(),
+                content: document.getElementById('ann-content').value.trim(),
+                author: `${currentUser.fullName} (${currentUser.roleLabel})`,
+                post_date: new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' })
             });
-
-            saveState();
+            if (error) return showToast('โพสต์ประกาศไม่สำเร็จ: ' + error.message, 'error');
             this.reset();
-            renderAnnouncementsView();
-            showToast('เผยแพร่ประกาศเรียบร้อยแล้ว');
+            showToast('เผยแพร่ประกาศเรียบร้อย', 'success');
+            await refreshFromSupabase();
         });
 
-        function renderAnnouncementsView() {
-            const canPost = currentUser.permissions.post_announcement;
-            const box = document.getElementById('create-announcement-box');
-            if (canPost) box.classList.remove('hidden');
-            else box.classList.add('hidden');
+        function renderAnnouncements() {
+            const canPost = currentUser.permissions.approve_leave || currentUser.permissions.manage_employees;
+            document.getElementById('ann-creator-box').classList.toggle('hidden', !canPost);
 
-            const feed = document.getElementById('announcements-feed');
-            feed.innerHTML = appState.announcements.map(ann => `
-                <article class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-light text-brand">${ann.category}</span>
-                        <span class="text-xs text-slate-400">${ann.date}</span>
-                    </div>
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">${ann.title}</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${ann.content}</p>
-                    <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-400">
-                        ประกาศโดย: <span class="font-medium text-slate-600">${ann.author}</span>
-                    </div>
-                </article>
-            `).join('');
+            document.getElementById('dash-announcements-list').innerHTML = state.announcements.slice(0, 3).map(n => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                    <div class="font-bold text-slate-900 text-sm">${n.title}</div>
+                    <p class="text-xs text-slate-600 mt-1">${n.content}</p>
+                    <div class="text-[11px] text-slate-400 mt-1.5">โดย ${n.author} • ${n.date}</div>
+                </div>
+            `).join('') || '<p class="text-xs text-slate-400">ยังไม่มีประกาศ</p>';
+
+            document.getElementById('announcements-full-list').innerHTML = state.announcements.map(n => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="font-bold text-slate-900 text-base">${n.title}</div>
+                    <p class="text-sm text-slate-600 mt-1.5 whitespace-pre-line">${n.content}</p>
+                    <div class="text-xs text-slate-400 mt-3">เผยแพร่โดย ${n.author} • ${n.date}</div>
+                </div>
+            `).join('') || '<p class="text-sm text-slate-400">ยังไม่มีประกาศ</p>';
         }
 
-        // ==================== 6. USER & PERMISSIONS (RBAC) ====================
-        function toggleUserPermission(userId, permKey) {
-            const user = appState.users.find(u => u.id === userId);
-            if (!user) return;
-            user.permissions[permKey] = !user.permissions[permKey];
-            saveState();
-            if (user.id === currentUser.id) {
-                currentUser = user;
-                renderNavigation();
-            }
-            showToast(`อัปเดตสิทธิ์ของ ${user.fullName} เรียบร้อย`);
-        }
-
-        function renderUsersView() {
-            const tbody = document.getElementById('users-permission-table');
-            const permKeys = ['approve_leave', 'manage_payroll', 'post_announcement', 'manage_users', 'manage_branding'];
-
-            tbody.innerHTML = appState.users.map(u => `
-                <tr class="hover:bg-slate-50/80">
-                    <td class="py-3.5 px-4">
-                        <div class="font-bold text-slate-800">${u.fullName}</div>
-                        <div class="text-xs text-slate-400">@${u.username}</div>
-                    </td>
-                    <td class="py-3.5 px-4 text-xs text-slate-600">${u.position}</td>
-                    <td class="py-3.5 px-4 text-xs font-semibold text-slate-700">${u.baseSalary.toLocaleString()} ฿</td>
-                    ${permKeys.map(k => `
-                        <td class="py-3.5 px-4 text-center">
-                            <input type="checkbox" ${u.permissions[k] ? 'checked' : ''} 
-                                onchange="toggleUserPermission('${u.id}', '${k}')"
-                                class="w-4 h-4 rounded accent-blue-600 cursor-pointer">
-                        </td>
-                    `).join('')}
-                </tr>
-            `).join('');
-        }
-
-        function openAddUserModal() {
-            const modal = document.getElementById('add-user-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeAddUserModal() {
-            const modal = document.getElementById('add-user-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        document.getElementById('add-user-form').addEventListener('submit', function(e) {
+        document.getElementById('new-employee-form').addEventListener('submit', async function(e) {
             e.preventDefault();
-            const fullName = document.getElementById('new-user-name').value.trim();
-            const username = document.getElementById('new-user-username').value.trim();
-            const password = document.getElementById('new-user-password').value.trim();
-            const position = document.getElementById('new-user-pos').value.trim();
-            const baseSalary = parseFloat(document.getElementById('new-user-salary').value) || 20000;
+            const fullName = document.getElementById('emp-fullname').value.trim();
+            const position = document.getElementById('emp-position').value.trim();
+            const baseSalary = Number(document.getElementById('emp-salary').value) || 20000;
 
-            if (appState.users.some(u => u.username === username)) {
-                showToast('Username นี้มีในระบบแล้ว', 'error');
-                return;
-            }
-
-            appState.users.push({
-                id: 'u_' + Date.now(),
-                username,
-                password,
-                fullName,
+            const { error } = await sb.from('employees').insert({
+                id: 'emp_' + Date.now(),
+                full_name: fullName,
                 position,
-                baseSalary,
-                leaveQuotas: { annual: 6, sick: 30, personal: 3 },
-                permissions: {
-                    approve_leave: false,
-                    manage_payroll: false,
-                    post_announcement: false,
-                    manage_users: false,
-                    manage_branding: false
-                }
+                role: 'พนักงาน',
+                base_salary: baseSalary,
+                quota_annual: 6,
+                quota_sick: 30,
+                quota_personal: 3
             });
-
-            saveState();
+            if (error) return showToast('เพิ่มพนักงานไม่สำเร็จ: ' + error.message, 'error');
             this.reset();
-            closeAddUserModal();
-            renderUsersView();
-            showToast(`เพิ่มพนักงาน ${fullName} เรียบร้อยแล้ว`);
+            document.getElementById('emp-salary').value = 25000;
+            showToast('เพิ่มพนักงานลง Supabase เรียบร้อย', 'success');
+            await refreshFromSupabase();
         });
 
-        // ==================== 7. WHITE-LABEL SETTINGS ====================
-        function renderSettingsView() {
-            const b = appState.branding;
-            document.getElementById('set-company-name').value = b.companyName;
-            document.getElementById('set-company-slogan').value = b.slogan;
-            document.getElementById('set-custom-color').value = b.primaryColor;
-            document.getElementById('set-office-lat').value = b.officeLat;
-            document.getElementById('set-office-lng').value = b.officeLng;
+        function renderEmployeesSection() {
+            document.getElementById('employees-directory-list').innerHTML = state.users.map(u => `
+                <div class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-slate-900">${u.fullName}</div>
+                        <div class="text-xs text-slate-500">${u.position} • ${u.roleLabel}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-slate-400">ฐานเงินเดือน</div>
+                        <div class="font-bold text-brand">${Number(u.baseSalary).toLocaleString()} บาท</div>
+                    </div>
+                </div>
+            `).join('');
         }
 
-        function selectPresetColor(primary, hover, light) {
-            appState.branding.primaryColor = primary;
-            appState.branding.primaryHover = hover;
-            appState.branding.primaryLight = light;
-            document.getElementById('set-custom-color').value = primary;
-            applyBranding();
+        function loadBrandingForm() {
+            document.getElementById('brand-name-input').value = state.branding.companyName;
+            document.getElementById('brand-slogan-input').value = state.branding.slogan;
+            document.getElementById('brand-color-input').value = state.branding.primaryColor;
+            document.getElementById('office-lat-input').value = state.branding.officeLat;
+            document.getElementById('office-lng-input').value = state.branding.officeLng;
         }
 
-        function selectCustomColorPicker(hex) {
-            appState.branding.primaryColor = hex;
-            appState.branding.primaryHover = hex;
-            appState.branding.primaryLight = hex + '18'; // 10% opacity hex
-            applyBranding();
-        }
-
-        function handleLogoUpload(event) {
-            const file = event.target.files[0];
+        function handleLogoFile(e) {
+            const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(e) {
-                appState.branding.logoBase64 = e.target.result;
-                applyBranding();
-                showToast('อัปโหลดโลโก้ตัวอย่างเรียบร้อย กดบันทึกเพื่อยืนยัน');
-            };
+            reader.onload = ev => { tempLogoBase64 = ev.target.result; };
             reader.readAsDataURL(file);
         }
 
-        function clearCustomLogo() {
-            appState.branding.logoBase64 = '';
-            document.getElementById('set-logo-file').value = '';
-            applyBranding();
-        }
-
         function saveBrandingSettings() {
-            appState.branding.companyName = document.getElementById('set-company-name').value.trim() || 'HR-ERP';
-            appState.branding.slogan = document.getElementById('set-company-slogan').value.trim();
-            appState.branding.officeLat = parseFloat(document.getElementById('set-office-lat').value) || 16.4419;
-            appState.branding.officeLng = parseFloat(document.getElementById('set-office-lng').value) || 102.8360;
-
-            saveState();
+            state.branding = {
+                companyName: document.getElementById('brand-name-input').value.trim() || 'Nexus HR-ERP',
+                slogan: document.getElementById('brand-slogan-input').value.trim(),
+                primaryColor: document.getElementById('brand-color-input').value,
+                logoBase64: tempLogoBase64,
+                officeLat: Number(document.getElementById('office-lat-input').value) || 16.4419,
+                officeLng: Number(document.getElementById('office-lng-input').value) || 102.8360
+            };
+            localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(state.branding));
             applyBranding();
-            showToast('บันทึกการตั้งค่าแบรนด์และธีมสีองค์กรเรียบร้อยแล้ว');
+            showToast('บันทึกการตั้งค่าแบรนด์เรียบร้อย', 'success');
         }
 
-        function resetAllDemoData() {
-            if (confirm('ต้องการรีเซ็ตข้อมูลทดสอบทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?')) {
-                localStorage.removeItem('hr_erp_state_v1');
-                location.reload();
-            }
+        function updateClocks() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('th-TH', { hour12: false });
+            const dateStr = now.toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            ['live-clock', 'att-clock'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = timeStr;
+            });
+            ['live-date', 'att-date'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = dateStr;
+            });
         }
 
-        // ==================== BOOTSTRAP ====================
+        setInterval(updateClocks, 1000);
+        updateClocks();
         applyBranding();
+        refreshFromSupabase();
     </script>
 </body>
 </html>
