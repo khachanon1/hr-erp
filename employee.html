@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หน้าพนักงาน | HR-ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --primary-light: #eff6ff; }
+        body { font-family: 'Prompt', sans-serif; }
+        .bg-brand { background-color: var(--primary); }
+        .bg-brand:hover { background-color: var(--primary-hover); }
+        .bg-brand-light { background-color: var(--primary-light); }
+        .text-brand { color: var(--primary); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <nav class="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center font-bold overflow-hidden">
+                <span class="brand-logo-text">HR</span>
+                <img class="brand-logo-img hidden w-full h-full object-cover" src="" alt="Logo">
+            </div>
+            <div>
+                <div class="brand-name font-bold text-slate-900 text-sm">Nexus HR-ERP</div>
+                <div class="text-[11px] text-slate-500">พอร์ทัลพนักงาน (Employee Portal)</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <span id="emp-name" class="text-xs font-semibold text-slate-700 hidden sm:inline"></span>
+            <button onclick="logoutSession()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium hover:bg-rose-50 hover:text-rose-600">ออกจากระบบ</button>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto p-6 space-y-6">
+        <!-- GPS Clock In / Out -->
+        <section class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-3">
+                <h2 class="text-lg font-bold text-slate-900">1. ลงเวลาเข้า-ออกงาน (จับพิกัด GPS)</h2>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                    <div id="gps-status" class="font-semibold text-slate-700">กำลังดึงพิกัด GPS...</div>
+                    <div id="gps-dist" class="text-slate-500">ระยะห่าง: -</div>
+                    <button type="button" onclick="useMockOfficeGPS()" class="mt-1 underline text-brand font-medium">จำลองพิกัดออฟฟิศ (สำหรับทดสอบ)</button>
+                </div>
+                <input type="text" id="att-note" placeholder="หมายเหตุ เช่น เข้าออฟฟิศ, พบลูกค้า" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="clockAction('IN')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">กดเข้างาน</button>
+                    <button onclick="clockAction('OUT')" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">กดออกงาน</button>
+                </div>
+            </div>
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 mb-2">ประวัติการลงเวลาของฉัน</h3>
+                <div id="my-attendance-list" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+            </div>
+        </section>
+
+        <!-- Leave Request -->
+        <section class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form id="leave-form" class="space-y-3">
+                <h2 class="text-lg font-bold text-slate-900">2. ยื่นใบลา (ส่งให้หัวหน้างานอนุมัติ)</h2>
+                <div id="leave-quota-text" class="text-xs text-brand font-medium bg-brand-light px-3 py-2 rounded-lg"></div>
+                <select id="leave-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <option value="ลาพักร้อน">ลาพักร้อน</option>
+                    <option value="ลาป่วย">ลาป่วย</option>
+                    <option value="ลากิจ">ลากิจ</option>
+                </select>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="date" id="leave-start" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <input type="date" id="leave-end" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <input type="number" id="leave-days" step="0.5" min="0.5" value="1" required placeholder="จำนวนวัน" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                <input type="text" id="leave-reason" required placeholder="เหตุผลการลา" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand text-white text-sm font-semibold">ส่งใบลาให้หัวหน้างาน</button>
+            </form>
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 mb-2">สถานะใบลาของฉัน</h3>
+                <div id="my-leave-list" class="space-y-2 max-h-72 overflow-y-auto text-xs"></div>
+            </div>
+        </section>
+
+        <!-- Payslips & Announcements -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 mb-3">3. สลิปเงินเดือนของฉัน</h2>
+                <div id="my-payslip-list" class="space-y-2 text-xs"></div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 mb-3">4. ประกาศจากบริษัท</h2>
+                <div id="emp-announcements" class="space-y-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/core.js"></script>
+    <script src="js/employee.js"></script>
+</body>
+</html>
