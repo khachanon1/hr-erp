@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คำนวณเงินเดือน - HR-ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800">
+    <div id="app-layout"></div>
+
+    <main class="max-w-4xl mx-auto p-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+            <h1 class="text-xl font-bold border-b pb-2">💰 คำนวณเงินเดือน, OT และรายการรับ-หัก</h1>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">พนักงาน</label>
+                    <select id="employee-select" onchange="onSelectEmployee()" class="w-full border rounded-lg p-2"></select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">ฐานเงินเดือน</label>
+                    <input type="number" id="base-salary" oninput="calculate()" class="w-full border rounded-lg p-2" value="0">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">ชั่วโมง OT</label>
+                    <input type="number" id="ot-hours" oninput="calculate()" class="w-full border rounded-lg p-2" value="0">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">ตัวคูณ OT</label>
+                    <input type="number" step="0.5" id="ot-mult" oninput="calculate()" class="w-full border rounded-lg p-2" value="1.5">
+                </div>
+            </div>
+
+            <div class="border-t pt-4 space-y-2">
+                <div class="flex justify-between items-center">
+                    <span class="font-semibold text-sm">รายการเพิ่ม / หักตาม HR กำหนด</span>
+                    <button onclick="addItemRow()" class="text-xs bg-slate-800 text-white px-3 py-1 rounded">+ เพิ่มรายการ</button>
+                </div>
+                <div id="custom-items" class="space-y-2">
+                    <div class="flex gap-2 item-row">
+                        <input type="text" class="flex-1 border rounded p-1.5 text-sm item-name" value="หักประกันสังคม">
+                        <select onchange="calculate()" class="border rounded p-1.5 text-sm item-type">
+                            <option value="deduct" selected>หักออก (-)</option>
+                            <option value="add">รับเพิ่ม (+)</option>
+                        </select>
+                        <input type="number" oninput="calculate()" class="w-32 border rounded p-1.5 text-sm item-amount" value="750">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-blue-50 p-4 rounded-lg flex justify-between items-center">
+                <div>
+                    <p class="text-sm text-slate-600">ยอดสุทธิ (Net Salary)</p>
+                    <p id="net-total" class="text-2xl font-bold text-blue-700">0.00 บาท</p>
+                </div>
+                <button onclick="savePayroll()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg font-bold">
+                    บันทึกข้อมูล
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let ctx = null;
+        let employees = [];
+
+        (async () => {
+            ctx = await AuthService.requireAuth('can_manage_payroll');
+            if (!ctx) return;
+            LayoutService.render(ctx);
+
+            const { data } = await supabaseClient
+                .from('users_profiles')
+                .select('*')
+                .eq('company_id', ctx.company.id);
+
+            employees = data || [];
+            document.getElementById('employee-select').innerHTML = employees
+                .map(e => `<option value="${e.id}">${e.full_name}</option>`).join('');
+            onSelectEmployee();
+        })();
+
+        function onSelectEmployee() {
+            const emp = employees.find(e => e.id === document.getElementById('employee-select').value);
+            document.getElementById('base-salary').value = emp?.base_salary || 0;
+            calculate();
+        }
+
+        function addItemRow() {
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 item-row';
+            div.innerHTML = `
+                <input type="text" placeholder="ชื่อรายการ" class="flex-1 border rounded p-1.5 text-sm item-name">
+                <select onchange="calculate()" class="border rounded p-1.5 text-sm item-type">
+                    <option value="add">รับเพิ่ม (+)</option>
+                    <option value="deduct">หักออก (-)</option>
+                </select>
+                <input type="number" oninput="calculate()" class="w-32 border rounded p-1.5 text-sm item-amount" value="0">
+            `;
+            document.getElementById('custom-items').appendChild(div);
+        }
+
+        function calculate() {
+            const base = parseFloat(document.getElementById('base-salary').value) || 0;
+            const otHours = parseFloat(document.getElementById('ot-hours').value) || 0;
+            const otMult = parseFloat(document.getElementById('ot-mult').value) || 1.5;
+
+            const otAmount = (base / 30 / 8) * otMult * otHours;
+            let customTotal = 0;
+
+            document.querySelectorAll('.item-row').forEach(row => {
+                const type = row.querySelector('.item-type').value;
+                const amt = parseFloat(row.querySelector('.item-amount').value) || 0;
+                customTotal += type === 'add' ? amt : -amt;
+            });
+
+            const net = base + otAmount + customTotal;
+            document.getElementById('net-total').textContent = net.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + ' บาท';
+            return { base, otHours, otMult, otAmount, net };
+        }
+
+        async function savePayroll() {
+            const userId = document.getElementById('employee-select').value;
+            const calc = calculate();
+            const customItems = Array.from(document.querySelectorAll('.item-row')).map(row => ({
+                name: row.querySelector('.item-name').value,
+                type: row.querySelector('.item-type').value,
+                amount: parseFloat(row.querySelector('.item-amount').value) || 0
+            }));
+
+            const { error } = await supabaseClient.from('payroll_records').insert({
+                company_id: ctx.company.id,
+                user_id: userId,
+                pay_period: new Date().toISOString().slice(0, 7),
+                base_salary: calc.base,
+                ot_hours: calc.otHours,
+                ot_rate_multiplier: calc.otMult,
+                ot_amount: calc.otAmount,
+                custom_items: customItems,
+                net_salary: calc.net
+            });
+
+            alert(error ? error.message : 'บันทึกเงินเดือนเรียบร้อย');
+        }
+    </script>
+</body>
+</html>

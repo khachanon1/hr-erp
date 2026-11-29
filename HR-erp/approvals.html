@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>อนุมัติใบลา - HR-ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800">
+    <div id="app-layout"></div>
+
+    <main class="max-w-4xl mx-auto p-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+            <h1 class="text-xl font-bold border-b pb-2">✅ รายการรออนุมัติใบลา</h1>
+            <div id="pending-list" class="divide-y text-sm"></div>
+        </div>
+    </main>
+
+    <script>
+        let ctx = null;
+
+        (async () => {
+            ctx = await AuthService.requireAuth('can_approve_leave');
+            if (!ctx) return;
+            LayoutService.render(ctx);
+            loadPending();
+        })();
+
+        async function loadPending() {
+            const { data } = await supabaseClient
+                .from('leave_requests')
+                .select('*, users_profiles!leave_requests_user_id_fkey(full_name), leave_types(name)')
+                .eq('approver_id', ctx.profile.id)
+                .eq('status', 'pending');
+
+            const el = document.getElementById('pending-list');
+            if (!data || data.length === 0) {
+                el.innerHTML = '<p class="text-slate-500 py-2">ไม่มีรายการรออนุมัติ</p>';
+                return;
+            }
+
+            el.innerHTML = data.map(req => `
+                <div class="py-3 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold">${req.users_profiles?.full_name} - ${req.leave_types?.name} (${req.total_days} วัน)</p>
+                        <p class="text-xs text-slate-500">${req.start_date} ถึง ${req.end_date} | ${req.reason || '-'}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="decide('${req.id}', 'approved')" class="bg-emerald-600 text-white px-3 py-1 rounded">อนุมัติ</button>
+                        <button onclick="decide('${req.id}', 'rejected')" class="bg-rose-600 text-white px-3 py-1 rounded">ไม่อนุมัติ</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function decide(id, status) {
+            await supabaseClient.from('leave_requests').update({ status }).eq('id', id);
+            loadPending();
+        }
+    </script>
+</body>
+</html>
