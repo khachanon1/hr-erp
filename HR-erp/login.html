@@ -1,46 +1,390 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เข้าสู่ระบบ - HR-ERP</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/config.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console - HR-ERP Cloud</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { font-size: 18px; font-weight: 700; color: var(--primary); }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .nav-links a, .btn {
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .nav-links a.active, .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .stat-label { font-size: 13px; color: var(--muted); }
+    .stat-value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 17px; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; background: #f8fafc; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-active { background: var(--success-bg); color: var(--success-text); }
+    .badge-inactive { background: var(--danger-bg); color: var(--danger-text); }
+    .msg { margin-top: 10px; font-size: 13px; font-weight: 600; }
+    .msg.ok { color: var(--success-text); }
+    .msg.err { color: var(--danger-text); }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .toolbar input { max-width: 260px; }
+  </style>
 </head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md space-y-4">
-        <h1 class="text-2xl font-bold text-center text-blue-600">HR-ERP Cloud</h1>
-        <p class="text-sm text-center text-slate-500">เข้าสู่ระบบด้วยบัญชีพนักงาน</p>
-
-        <div>
-            <label class="block text-sm font-medium mb-1">อีเมล</label>
-            <input type="email" id="email" class="w-full border rounded-lg p-2.5" placeholder="name@company.com">
-        </div>
-        <div>
-            <label class="block text-sm font-medium mb-1">รหัสผ่าน</label>
-            <input type="password" id="password" class="w-full border rounded-lg p-2.5" placeholder="••••••••">
-        </div>
-        <button onclick="login()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg">
-            เข้าสู่ระบบ
-        </button>
-        <p id="error-msg" class="text-red-500 text-sm text-center hidden"></p>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">HR-ERP Cloud • Admin</div>
+      <div id="userMeta" style="font-size:12px;color:var(--muted);">กำลังตรวจสอบสิทธิ์...</div>
     </div>
+    <nav class="nav-links">
+      <a href="index.html">หน้าหลัก</a>
+      <a href="attendance.html">ลงเวลา</a>
+      <a href="leave.html">การลา</a>
+      <a href="payroll.html">เงินเดือน</a>
+      <a href="announcements.html">ประกาศ</a>
+      <a href="admin.html" class="active">แอดมิน</a>
+      <button id="logoutBtn" class="btn btn-sm" type="button">ออกจากระบบ</button>
+    </nav>
+  </header>
 
-    <script>
-        async function login() {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            const errorEl = document.getElementById('error-msg');
+  <main class="container" id="appContent" style="display:none;">
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">พนักงานทั้งหมดในบริษัท</div>
+        <div class="stat-value" id="statTotalEmp">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">พนักงานที่เปิดใช้งาน</div>
+        <div class="stat-value" id="statActiveEmp">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">ลงเวลาวันนี้</div>
+        <div class="stat-value" id="statTodayAtt">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">คำขอลาคงค้าง</div>
+        <div class="stat-value" id="statPendingLeave">0</div>
+      </div>
+    </section>
 
-            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-            if (error) {
-                errorEl.textContent = error.message;
-                errorEl.classList.remove('hidden');
-                return;
-            }
-            window.location.href = 'attendance.html';
-        }
-    </script>
+    <section class="grid-main">
+      <!-- ฟอร์มเพิ่มพนักงานใหม่ -->
+      <div class="card">
+        <h2>➕ เพิ่มพนักงานใหม่</h2>
+        <form id="addEmployeeForm">
+          <div class="form-group">
+            <label for="empFullName">ชื่อ-นามสกุล *</label>
+            <input id="empFullName" type="text" required placeholder="เช่น สมชาย ใจดี" />
+          </div>
+          <div class="form-group">
+            <label for="empEmail">อีเมลพนักงาน *</label>
+            <input id="empEmail" type="email" required placeholder="employee@company.com" />
+          </div>
+          <div class="form-group">
+            <label for="empRole">สิทธิ์ / บทบาท</label>
+            <select id="empRole">
+              <option value="employee">Employee (พนักงานทั่วไป)</option>
+              <option value="manager">Manager (หัวหน้างาน)</option>
+              <option value="hr">HR (ฝ่ายบุคคล)</option>
+              <option value="admin">Admin (ผู้ดูแลระบบ)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="empDept">แผนก</label>
+            <input id="empDept" type="text" value="General" placeholder="เช่น IT, HR, Sales" />
+          </div>
+          <div class="form-group">
+            <label for="empPosition">ตำแหน่ง</label>
+            <input id="empPosition" type="text" value="Staff" placeholder="เช่น Officer, Specialist" />
+          </div>
+          <div class="form-group">
+            <label for="empSalary">เงินเดือนฐาน (บาท)</label>
+            <input id="empSalary" type="number" min="0" step="100" value="15000" />
+          </div>
+          <button class="btn btn-primary" style="width:100%;" type="submit">บันทึกเพิ่มพนักงาน</button>
+          <div id="formMsg" class="msg"></div>
+        </form>
+      </div>
+
+      <!-- ตารางรายชื่อพนักงาน -->
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0;">👥 รายชื่อพนักงานในระบบ</h2>
+          <input id="searchInput" type="search" placeholder="ค้นหาชื่อ, อีเมล, แผนก..." />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ชื่อ-นามสกุล</th>
+                <th>อีเมล</th>
+                <th>แผนก / ตำแหน่ง</th>
+                <th>เงินเดือน</th>
+                <th>สถานะ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="employeeTableBody">
+              <tr><td colspan="6">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script>
+    const client = typeof supabaseClient !== 'undefined' ? supabaseClient : null;
+    let allEmployees = [];
+
+    async function initAdminPage() {
+      if (!client) {
+        document.getElementById('userMeta').textContent = 'ไม่พบการตั้งค่า supabaseClient ใน js/config.js';
+        return;
+      }
+
+      const { data: { session }, error } = await client.auth.getSession();
+      if (error || !session) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const { data: myProfile } = await client
+        .from('profiles')
+        .select('id, full_name, email, company_id')
+        .eq('id', session.user.id)
+        .single();
+
+      document.getElementById('userMeta').textContent =
+        `เข้าสู่ระบบโดย: ${myProfile?.full_name || session.user.email} (${session.user.email})`;
+      document.getElementById('appContent').style.display = 'block';
+
+      await Promise.all([loadEmployees(), loadDashboardStats()]);
+    }
+
+    async function loadDashboardStats() {
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      const { count: attCount } = await client
+        .from('attendance')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', `${todayStr}T00:00:00`);
+
+      const { count: leaveCount } = await client
+        .from('leave')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+
+      document.getElementById('statTodayAtt').textContent = attCount ?? 0;
+      document.getElementById('statPendingLeave').textContent = leaveCount ?? 0;
+    }
+
+    async function loadEmployees() {
+      const { data, error } = await client
+        .from('profiles')
+        .select('id, full_name, email, department, position, base_salary, is_active, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        document.getElementById('employeeTableBody').innerHTML =
+          `<tr><td colspan="6" style="color:#991b1b;">โหลดข้อมูลไม่สำเร็จ: ${error.message}</td></tr>`;
+        return;
+      }
+
+      allEmployees = data || [];
+      updateEmployeeStats(allEmployees);
+      renderEmployeeTable(allEmployees);
+    }
+
+    function updateEmployeeStats(list) {
+      document.getElementById('statTotalEmp').textContent = list.length;
+      document.getElementById('statActiveEmp').textContent = list.filter(e => e.is_active !== false).length;
+    }
+
+    function renderEmployeeTable(list) {
+      const tbody = document.getElementById('employeeTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6">ยังไม่มีข้อมูลพนักงาน</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(emp => {
+        const active = emp.is_active !== false;
+        const salary = Number(emp.base_salary || 0).toLocaleString('th-TH');
+        return `
+          <tr>
+            <td><strong>${escapeHtml(emp.full_name || '-')}</strong></td>
+            <td>${escapeHtml(emp.email || '-')}</td>
+            <td>${escapeHtml(emp.department || '-')} / ${escapeHtml(emp.position || '-')}</td>
+            <td>฿${salary}</td>
+            <td>
+              <span class="badge ${active ? 'badge-active' : 'badge-inactive'}">
+                ${active ? 'ใช้งานอยู่' : 'ปิดใช้งาน'}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-sm" type="button" onclick="toggleEmployeeStatus('${emp.id}', ${!active})">
+                ${active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.toggleEmployeeStatus = async function(profileId, nextActive) {
+      const { error } = await client
+        .from('profiles')
+        .update({ is_active: nextActive })
+        .eq('id', profileId);
+
+      if (error) {
+        alert('อัปเดตสถานะไม่สำเร็จ: ' + error.message);
+        return;
+      }
+      await loadEmployees();
+    };
+
+    document.getElementById('addEmployeeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('formMsg');
+      msgEl.className = 'msg';
+      msgEl.textContent = 'กำลังบันทึกข้อมูลพนักงาน...';
+
+      const payload = {
+        p_email: document.getElementById('empEmail').value.trim(),
+        p_full_name: document.getElementById('empFullName').value.trim(),
+        p_role_name: document.getElementById('empRole').value,
+        p_department: document.getElementById('empDept').value.trim() || 'General',
+        p_position: document.getElementById('empPosition').value.trim() || 'Staff',
+        p_base_salary: Number(document.getElementById('empSalary').value || 0)
+      };
+
+      const { data, error } = await client.rpc('admin_create_employee', payload);
+      if (error) {
+        msgEl.className = 'msg err';
+        msgEl.textContent = 'เพิ่มพนักงานไม่สำเร็จ: ' + error.message;
+        return;
+      }
+
+      msgEl.className = 'msg ok';
+      msgEl.textContent = data?.has_auth_user
+        ? 'เพิ่มพนักงานและผูกบัญชี Login เรียบร้อยแล้ว!'
+        : 'เพิ่มโปรไฟล์พนักงานในระบบแล้ว (พนักงานสามารถเข้าใช้งานได้เมื่อสมัคร/ยืนยันอีเมลนี้ในระบบ Auth)';
+
+      e.target.reset();
+      document.getElementById('empDept').value = 'General';
+      document.getElementById('empPosition').value = 'Staff';
+      document.getElementById('empSalary').value = '15000';
+      await loadEmployees();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = allEmployees.filter(emp =>
+        (emp.full_name || '').toLowerCase().includes(q) ||
+        (emp.email || '').toLowerCase().includes(q) ||
+        (emp.department || '').toLowerCase().includes(q) ||
+        (emp.position || '').toLowerCase().includes(q)
+      );
+      renderEmployeeTable(filtered);
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await client.auth.signOut();
+      window.location.href = 'login.html';
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
+      }[s]));
+    }
+
+    initAdminPage();
+  </script>
 </body>
 </html>
