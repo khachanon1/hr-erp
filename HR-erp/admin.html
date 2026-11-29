@@ -1,95 +1,235 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ตั้งค่า & สิทธิ์ - HR-ERP</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/config.js"></script>
-    <script src="js/auth.js"></script>
-    <script src="js/layout.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ผู้ดูแลระบบ - HR-ERP Cloud</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-slate-100 text-slate-800">
-    <div id="app-layout"></div>
+<body>
+  <div id="pageRoot">
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-title">พนักงานทั้งหมด</div>
+        <div class="stat-num" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">เปิดใช้งานอยู่</div>
+        <div class="stat-num" id="statActive">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">ลงเวลาวันนี้</div>
+        <div class="stat-num" id="statAttendance">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">คำขอรออนุมัติ</div>
+        <div class="stat-num" id="statPendingLeave">0</div>
+      </div>
+    </section>
 
-    <main class="max-w-4xl mx-auto p-6 space-y-6">
-        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
-            <h1 class="text-xl font-bold border-b pb-2">⚙️ ตั้งค่าพิกัด GPS บริษัท</h1>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label class="block text-sm font-medium mb-1">Latitude</label>
-                    <input type="text" id="lat" class="w-full border rounded p-2">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">Longitude</label>
-                    <input type="text" id="lng" class="w-full border rounded p-2">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">รัศมี (เมตร)</label>
-                    <input type="number" id="radius" class="w-full border rounded p-2">
-                </div>
-            </div>
-            <button onclick="saveGPS()" class="bg-purple-600 text-white px-4 py-2 rounded text-sm">บันทึกพิกัด</button>
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">➕ เพิ่มพนักงานใหม่</h2>
         </div>
+        <form id="createEmpForm">
+          <div class="form-group">
+            <label class="form-label" for="fullName">ชื่อ-นามสกุล *</label>
+            <input class="form-control" id="fullName" type="text" required placeholder="เช่น กิตติพงษ์ รักงาน" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="email">อีเมล *</label>
+            <input class="form-control" id="email" type="email" required placeholder="kittipong@company.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="role">บทบาทสิทธิ์</label>
+            <select class="form-control" id="role">
+              <option value="employee">Employee (พนักงานทั่วไป)</option>
+              <option value="manager">Manager (หัวหน้างาน)</option>
+              <option value="hr">HR (ฝ่ายบุคคล)</option>
+              <option value="admin">Admin (ผู้ดูแลระบบ)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="department">แผนก</label>
+            <input class="form-control" id="department" type="text" value="IT & Operations" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="position">ตำแหน่ง</label>
+            <input class="form-control" id="position" type="text" value="Staff" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="salary">ฐานเงินเดือน (บาท)</label>
+            <input class="form-control" id="salary" type="number" min="0" step="100" value="15000" />
+          </div>
+          <button class="btn btn-primary" style="width:100%;" type="submit">บันทึกเพิ่มพนักงาน</button>
+          <div id="formFeedback"></div>
+        </form>
+      </div>
 
-        <div class="bg-white p-6 rounded-xl shadow-sm space-y-3">
-            <h2 class="font-bold text-lg border-b pb-2">🔐 กำหนดสิทธิ์พนักงานรายบุคคล</h2>
-            <div id="users-list" class="divide-y text-sm"></div>
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">👥 รายชื่อพนักงานในองค์กร</h2>
+          <input class="form-control" id="searchEmp" type="search" style="max-width:250px;" placeholder="ค้นหาชื่อ, อีเมล, แผนก..." />
         </div>
-    </main>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>พนักงาน</th>
+                <th>แผนก / ตำแหน่ง</th>
+                <th>เงินเดือน</th>
+                <th>สถานะ</th>
+                <th>การจัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="empRows">
+              <tr><td colspan="5">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
 
-    <script>
-        let ctx = null;
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    HrUi.renderShell('ผู้ดูแลระบบ (Admin)');
+    const db = typeof supabaseClient !== 'undefined' ? supabaseClient : null;
+    let employeesCache = [];
 
-        (async () => {
-            ctx = await AuthService.requireAuth('can_manage_users');
-            if (!ctx) return;
-            LayoutService.render(ctx);
+    async function boot() {
+      if (!db) return;
+      const ctx = await HrUi.requireSessionAndBindHeader(db);
+      if (!ctx) return;
 
-            document.getElementById('lat').value = ctx.company.office_lat;
-            document.getElementById('lng').value = ctx.company.office_lng;
-            document.getElementById('radius').value = ctx.company.allowed_radius_meters;
-            loadUsers();
-        })();
+      await Promise.all([fetchEmployees(), fetchActivityStats()]);
+    }
 
-        async function saveGPS() {
-            const { error } = await supabaseClient.from('companies').update({
-                office_lat: parseFloat(document.getElementById('lat').value),
-                office_lng: parseFloat(document.getElementById('lng').value),
-                allowed_radius_meters: parseInt(document.getElementById('radius').value)
-            }).eq('id', ctx.company.id);
+    async function fetchActivityStats() {
+      const today = new Date().toISOString().slice(0, 10);
 
-            alert(error ? error.message : 'บันทึกพิกัดเรียบร้อย');
-        }
+      const attRes = await db
+        .from('attendance')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', `${today}T00:00:00`);
+      document.getElementById('statAttendance').textContent = attRes.error ? '-' : (attRes.count ?? 0);
 
-        async function loadUsers() {
-            const { data } = await supabaseClient
-                .from('users_profiles')
-                .select('*, roles_permissions(role_name, permissions)')
-                .eq('company_id', ctx.company.id);
+      const leaveRes = await db
+        .from('leave')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+      document.getElementById('statPendingLeave').textContent = leaveRes.error ? '-' : (leaveRes.count ?? 0);
+    }
 
-            document.getElementById('users-list').innerHTML = (data || []).map(u => {
-                const perms = { ...(u.roles_permissions?.permissions || {}), ...(u.custom_permissions || {}) };
-                return `
-                    <div class="py-3 flex flex-wrap justify-between items-center gap-2">
-                        <div><b>${u.full_name}</b> <span class="text-xs text-slate-500">(${u.roles_permissions?.role_name || 'User'})</span></div>
-                        <div class="flex gap-3 text-xs">
-                            <label><input type="checkbox" ${perms.can_approve_leave ? 'checked' : ''} onchange="togglePerm('${u.id}', 'can_approve_leave', this.checked)"> อนุมัติลา</label>
-                            <label><input type="checkbox" ${perms.can_manage_payroll ? 'checked' : ''} onchange="togglePerm('${u.id}', 'can_manage_payroll', this.checked)"> เงินเดือน</label>
-                            <label><input type="checkbox" ${perms.can_post_announcement ? 'checked' : ''} onchange="togglePerm('${u.id}', 'can_post_announcement', this.checked)"> ประกาศ</label>
-                            <label><input type="checkbox" ${perms.can_manage_users ? 'checked' : ''} onchange="togglePerm('${u.id}', 'can_manage_users', this.checked)"> Admin</label>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+    async function fetchEmployees() {
+      const { data, error } = await db
+        .from('profiles')
+        .select('id, full_name, email, department, position, base_salary, is_active, created_at')
+        .order('created_at', { ascending: false });
 
-        async function togglePerm(userId, key, checked) {
-            const { data } = await supabaseClient.from('users_profiles').select('custom_permissions').eq('id', userId).single();
-            const updated = { ...(data.custom_permissions || {}), [key]: checked };
-            await supabaseClient.from('users_profiles').update({ custom_permissions: updated }).eq('id', userId);
-        }
-    </script>
+      if (error) {
+        document.getElementById('empRows').innerHTML =
+          `<tr><td colspan="5" class="pill-danger">โหลดรายชื่อไม่สำเร็จ: ${HrUi.escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+
+      employeesCache = data || [];
+      document.getElementById('statTotal').textContent = employeesCache.length;
+      document.getElementById('statActive').textContent = employeesCache.filter(x => x.is_active !== false).length;
+      drawRows(employeesCache);
+    }
+
+    function drawRows(list) {
+      const tbody = document.getElementById('empRows');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5">ยังไม่มีข้อมูลพนักงานในระบบ</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(emp => {
+        const active = emp.is_active !== false;
+        const salaryText = Number(emp.base_salary || 0).toLocaleString('th-TH');
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:600;">${HrUi.escapeHtml(emp.full_name || '-')}</div>
+              <div style="font-size:12px;color:var(--text-muted);">${HrUi.escapeHtml(emp.email || '-')}</div>
+            </td>
+            <td>
+              <div>${HrUi.escapeHtml(emp.department || '-')}</div>
+              <div style="font-size:12px;color:var(--text-muted);">${HrUi.escapeHtml(emp.position || '-')}</div>
+            </td>
+            <td style="font-weight:600;">฿${salaryText}</td>
+            <td>
+              <span class="pill ${active ? 'pill-success' : 'pill-danger'}">
+                ${active ? 'ใช้งานอยู่' : 'ปิดใช้งาน'}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-sm" type="button" onclick="switchActive('${emp.id}', ${!active})">
+                ${active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.switchActive = async function (id, nextState) {
+      const { error } = await db.from('profiles').update({ is_active: nextState }).eq('id', id);
+      if (error) {
+        alert('เปลี่ยนสถานะไม่สำเร็จ: ' + error.message);
+        return;
+      }
+      await fetchEmployees();
+    };
+
+    document.getElementById('createEmpForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const box = document.getElementById('formFeedback');
+      box.innerHTML = '<div class="alert">กำลังบันทึกข้อมูลพนักงาน...</div>';
+
+      const { data, error } = await db.rpc('admin_create_employee', {
+        p_email: document.getElementById('email').value.trim(),
+        p_full_name: document.getElementById('fullName').value.trim(),
+        p_role_name: document.getElementById('role').value,
+        p_department: document.getElementById('department').value.trim() || 'General',
+        p_position: document.getElementById('position').value.trim() || 'Staff',
+        p_base_salary: Number(document.getElementById('salary').value || 0)
+      });
+
+      if (error) {
+        box.innerHTML = `<div class="alert alert-danger">${HrUi.escapeHtml(error.message)}</div>`;
+        return;
+      }
+
+      box.innerHTML = `<div class="alert alert-success">${
+        data?.has_auth_user
+          ? 'เพิ่มพนักงานและเชื่อมต่อบัญชีสำเร็จ!'
+          : 'เพิ่มโปรไฟล์พนักงานเรียบร้อยแล้ว!'
+      }</div>`;
+
+      e.target.reset();
+      document.getElementById('department').value = 'IT & Operations';
+      document.getElementById('position').value = 'Staff';
+      document.getElementById('salary').value = '15000';
+      await fetchEmployees();
+    });
+
+    document.getElementById('searchEmp').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = employeesCache.filter(item =>
+        (item.full_name || '').toLowerCase().includes(q) ||
+        (item.email || '').toLowerCase().includes(q) ||
+        (item.department || '').toLowerCase().includes(q) ||
+        (item.position || '').toLowerCase().includes(q)
+      );
+      drawRows(filtered);
+    });
+
+    boot();
+  </script>
 </body>
 </html>
