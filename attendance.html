@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ลงเวลา GPS - HR-ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800">
+    <div id="app-layout"></div>
+
+    <main class="max-w-4xl mx-auto p-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+            <h1 class="text-xl font-bold border-b pb-2">📍 ลงเวลาเข้า-ออกงาน (GPS)</h1>
+
+            <div class="p-4 bg-slate-50 rounded-lg border space-y-1">
+                <p class="text-sm text-slate-500">พิกัดปัจจุบัน:</p>
+                <p id="coords" class="font-mono text-sm font-semibold">ยังไม่ได้ดึงพิกัด</p>
+                <p id="distance-info" class="text-xs text-blue-600"></p>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="clock('in')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg">
+                    🟢 กดเข้างาน
+                </button>
+                <button onclick="clock('out')" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-lg">
+                    🔴 กดออกงาน
+                </button>
+            </div>
+
+            <p id="status-msg" class="text-sm font-medium text-center"></p>
+        </div>
+    </main>
+
+    <script>
+        let ctx = null;
+
+        (async () => {
+            ctx = await AuthService.requireAuth();
+            if (ctx) LayoutService.render(ctx);
+        })();
+
+        function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const rad = Math.PI / 180;
+            const dLat = (lat2 - lat1) * rad;
+            const dLon = (lon2 - lon1) * rad;
+            const a = Math.sin(dLat / 2) ** 2 +
+                      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
+
+        function clock(type) {
+            const msgEl = document.getElementById('status-msg');
+            msgEl.textContent = 'กำลังดึงพิกัด GPS...';
+
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                const dist = calcDistanceMeters(lat, lng, ctx.company.office_lat, ctx.company.office_lng);
+                const status = dist <= ctx.company.allowed_radius_meters ? 'In-Range' : 'Out-of-Range';
+                const today = new Date().toISOString().split('T')[0];
+
+                document.getElementById('coords').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                document.getElementById('distance-info').textContent = `ห่างจากบริษัท ${dist} เมตร (รัศมี ${ctx.company.allowed_radius_meters} ม.)`;
+
+                if (type === 'in') {
+                    const { error } = await supabaseClient.from('attendance_logs').insert({
+                        company_id: ctx.company.id,
+                        user_id: ctx.profile.id,
+                        work_date: today,
+                        clock_in: new Date().toISOString(),
+                        clock_in_lat: lat,
+                        clock_in_lng: lng,
+                        clock_in_status: status
+                    });
+                    msgEl.textContent = error ? error.message : `✅ บันทึกเวลาเข้างานแล้ว (${status})`;
+                } else {
+                    const { error } = await supabaseClient.from('attendance_logs')
+                        .update({
+                            clock_out: new Date().toISOString(),
+                            clock_out_lat: lat,
+                            clock_out_lng: lng,
+                            clock_out_status: status
+                        })
+                        .eq('user_id', ctx.profile.id)
+                        .eq('work_date', today);
+                    msgEl.textContent = error ? error.message : `✅ บันทึกเวลาออกงานแล้ว (${status})`;
+                }
+            }, (err) => {
+                msgEl.textContent = '❌ ดึงพิกัดไม่สำเร็จ: ' + err.message;
+            }, { enableHighAccuracy: true });
+        }
+    </script>
+</body>
+</html>

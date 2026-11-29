@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ - HR-ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md space-y-4">
+        <h1 class="text-2xl font-bold text-center text-blue-600">HR-ERP Cloud</h1>
+        <p class="text-sm text-center text-slate-500">เข้าสู่ระบบด้วยบัญชีพนักงาน</p>
+
+        <div>
+            <label class="block text-sm font-medium mb-1">อีเมล</label>
+            <input type="email" id="email" class="w-full border rounded-lg p-2.5" placeholder="name@company.com">
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">รหัสผ่าน</label>
+            <input type="password" id="password" class="w-full border rounded-lg p-2.5" placeholder="••••••••">
+        </div>
+        <button onclick="login()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg">
+            เข้าสู่ระบบ
+        </button>
+        <p id="error-msg" class="text-red-500 text-sm text-center hidden"></p>
+    </div>
+
+    <script>
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorEl = document.getElementById('error-msg');
+
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) {
+                errorEl.textContent = error.message;
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            window.location.href = 'attendance.html';
+        }
+    </script>
+</body>
+</html>
